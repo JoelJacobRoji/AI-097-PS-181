@@ -6,6 +6,7 @@ from datetime import date
 from decimal import Decimal
 
 from src.certificates.processor import Processor
+from src.certificates.trading import transfer_certificate
 from src.compliance.obligations import calculate_category_obligations
 from src.compliance.pibo import Pibo
 from src.compliance.shortfalls import calculate_recycling_shortfall
@@ -58,6 +59,30 @@ def execute_command(command, pibos, processors, certificates):
         certificate = certificates[certificate_id]
         return {"certificate_id": certificate_id, "on_date": on_date.isoformat(),
                 "date_and_capacity_valid": certificate.is_date_and_capacity_valid(on_date)}
+
+    if action in ("LIST_CERTIFICATE", "TRANSFER_CERTIFICATE", "GET_CERTIFICATE_STATUS"):
+        certificate_id = command["certificate_id"]
+        if not isinstance(certificate_id, str) or certificate_id not in certificates:
+            raise ValueError("Certificate is not registered")
+        try:
+            on_date = date.fromisoformat(command["on_date"])
+        except (ValueError, TypeError) as exc:
+            raise ValueError("Event date must use YYYY-MM-DD") from exc
+        certificate = certificates[certificate_id]
+        if action == "LIST_CERTIFICATE":
+            certificate.list_for_trade(on_date)
+        elif action == "TRANSFER_CERTIFICATE":
+            buyer_id = command["buyer_id"]
+            if not isinstance(buyer_id, str) or buyer_id not in pibos:
+                raise ValueError("Buyer PIBO is not registered")
+            fees = transfer_certificate(certificate, buyer_id, on_date, command["trade_value"])
+            return {"certificate_id": certificate_id, "status": certificate.status,
+                    "owner_id": certificate.owner_id,
+                    **{key: str(value) for key, value in fees.items()}}
+        else:
+            certificate.update_expiry(on_date)
+        return {"certificate_id": certificate_id, "status": certificate.status,
+                "owner_id": certificate.owner_id}
 
     if action == "REGISTER_PIBO":
         pibo = Pibo(command["id"], command["name"], command["type"])

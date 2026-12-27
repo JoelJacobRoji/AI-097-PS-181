@@ -35,6 +35,10 @@ class Certificate:
         self.generation_date = generation_date
         self.valid_tonnes = valid_tonnes
         self.invalid_tonnes = invalid_tonnes
+        self.status = "ISSUED"
+        self.owner_id = None
+        self.transferred_once = False
+        self.last_event_date = generation_date
 
     def expiry_date(self):
         """A certificate expires on 1 April of its generation FY plus two."""
@@ -46,6 +50,27 @@ class Certificate:
         if type(on_date) is not date:
             raise ValueError("Check date must be a date")
         return self.valid_tonnes > 0 and self.generation_date <= on_date < self.expiry_date()
+
+    def update_expiry(self, on_date):
+        """Update expiry as of a date without permitting time to move backwards."""
+        if type(on_date) is not date:
+            raise ValueError("Event date must be a date")
+        if on_date < self.last_event_date:
+            raise ValueError("Certificate events must be processed in date order")
+        if on_date >= self.expiry_date() and self.status in ("ISSUED", "LISTED", "TRANSFERRED"):
+            self.status = "EXPIRED"
+            self.last_event_date = on_date
+        return self.status
+
+    def list_for_trade(self, on_date):
+        """List a valid issued certificate; lifecycle interpretation is provisional."""
+        self.update_expiry(on_date)
+        if self.status != "ISSUED":
+            raise ValueError("Only an issued, unexpired certificate can be listed")
+        if self.valid_tonnes <= 0:
+            raise ValueError("Certificate has no valid tonnes")
+        self.status = "LISTED"
+        self.last_event_date = on_date
 
 
 class Processor:

@@ -30,6 +30,14 @@ python -m src.main examples/processor_certificates.jsonl
 
 The FIFO interpretation and command order are provisional. A date-and-capacity check is not a complete certificate eligibility or allocation check; see `docs/processor_certificates.md`.
 
+To see a provisional certificate listing and transfer with buyer fees, run:
+
+```text
+python -m src.main examples/certificate_trade.jsonl
+```
+
+This currently transfers all valid tonnes as a whole lot; partial-transfer and lifecycle details await clarification. See `docs/certificate_trading.md`.
+
 Run the tests with:
 
 ```text
@@ -38,4 +46,4 @@ python -m unittest discover -s tests -v
 
 ## Current limits
 
-Records live only for the duration of a command-file run. Certificate ownership, lifecycle transitions, trades, allocation, full shortfall and deferral processing, rule-ID reporting and year-end compliance statements are not yet connected. Several rule interpretations, FY numbering, rounding details and the official input/output format remain pending clarification. See the notes in `docs/`.
+Records live only for the duration of a command-file run. Certificate application and revocation, partial transfers, allocation, full shortfall and deferral processing, rule-ID reporting and year-end compliance statements are not yet connected. Several rule interpretations, FY numbering, rounding details and the official input/output format remain pending clarification. See the notes in `docs/`.
