@@ -5,7 +5,7 @@ import json
 from datetime import date
 from decimal import Decimal
 
-from src.certificates.allocation import allocate_category_ii
+from src.certificates.allocation import allocate_category_ii, allocate_category_iii
 from src.certificates.processor import Processor
 from src.certificates.trading import transfer_certificate
 from src.compliance.obligations import calculate_category_obligations
@@ -92,7 +92,7 @@ def execute_command(command, pibos, processors, certificates, allocation_states)
         pibos[pibo.pibo_id] = pibo
         return {"status": "registered", "pibo_id": pibo.pibo_id}
 
-    if action == "ALLOCATE_CATEGORY_II":
+    if action in ("ALLOCATE_CATEGORY_II", "ALLOCATE_CATEGORY_III"):
         pibo_id = command["pibo_id"]
         if not isinstance(pibo_id, str) or pibo_id not in pibos:
             raise ValueError("PIBO is not registered")
@@ -100,8 +100,9 @@ def execute_command(command, pibos, processors, certificates, allocation_states)
             on_date = date.fromisoformat(command["on_date"])
         except (ValueError, TypeError) as exc:
             raise ValueError("Allocation date must use YYYY-MM-DD") from exc
-        return allocate_category_ii(pibos[pibo_id], certificates, command["fy_start_year"],
-                                    command["fy_number"], on_date, allocation_states)
+        allocate = allocate_category_ii if action == "ALLOCATE_CATEGORY_II" else allocate_category_iii
+        return allocate(pibos[pibo_id], certificates, command["fy_start_year"],
+                        command["fy_number"], on_date, allocation_states)
 
     if action not in ("RECORD_QUANTITY", "CALCULATE_OBLIGATIONS", "CALCULATE_RECYCLING_SHORTFALL"):
         raise ValueError("Unknown command")

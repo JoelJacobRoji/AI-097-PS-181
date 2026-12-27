@@ -46,6 +46,14 @@ python -m src.main examples/category_ii_allocation.jsonl
 
 This records certificate IDs and amounts applied, and prevents the same tonnes from being used twice within the run. It handles only current-FY, Category II recycling certificates; see `docs/category_ii_allocation.md` for the full scope and provisional assumptions.
 
+For the limited Category III recycling and EOL allocation flow, run:
+
+```text
+python -m src.main examples/category_iii_allocation.jsonl
+```
+
+This demonstrates the 40% EOL cap. The cap, rounding and exclusions are described in `docs/category_iii_allocation.md`.
+
 Run the tests with:
 
 ```text
@@ -54,4 +62,4 @@ python -m unittest discover -s tests -v
 
 ## Current limits
 
-Records live only for the duration of a command-file run. Allocation beyond the limited Category II slice, certificate revocation, partial transfers, full shortfall and deferral processing, rule-ID reporting and year-end compliance statements are not yet connected. Several rule interpretations, FY numbering, rounding details and the official input/output format remain pending clarification. See the notes in `docs/`.
+Records live only for the duration of a command-file run. Allocation beyond the limited Category II and III slices, certificate revocation, partial transfers, full shortfall and deferral processing, rule-ID reporting and year-end compliance statements are not yet connected. Several rule interpretations, FY numbering, rounding details and the official input/output format remain pending clarification. See the notes in `docs/`.
