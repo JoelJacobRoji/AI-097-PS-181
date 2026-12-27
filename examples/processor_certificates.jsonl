@@ -1,0 +1,5 @@
+{"command":"REGISTER_PROCESSOR","id":"R1","name":"Example Processor","annual_capacity":"100"}
+{"command":"ISSUE_CERTIFICATE","id":"C1","processor_id":"R1","category":"II","tonnes":"75","type":"RECYCLING","rc_flag":false,"generation_date":"2025-06-01"}
+{"command":"ISSUE_CERTIFICATE","id":"C2","processor_id":"R1","category":"II","tonnes":"40","type":"RECYCLING","rc_flag":false,"generation_date":"2026-03-31"}
+{"command":"CHECK_CERTIFICATE_DATE_CAPACITY","certificate_id":"C2","on_date":"2027-03-31"}
+{"command":"CHECK_CERTIFICATE_DATE_CAPACITY","certificate_id":"C2","on_date":"2027-04-01"}

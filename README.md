@@ -4,7 +4,7 @@ Plastic EPR Credit Compliance Engine for Team AI-097, problem statement PS-181. 
 
 ## Current runnable slice
 
-The provisional command runner can register PIBOs, record annual category-wise plastic quantities and calculate obligation targets using BR-01, BR-02 and BR-04. It can also calculate a recycling shortfall from a caller-supplied, already-verified applied total. It does not validate or allocate certificates and does not yet implement the full compliance engine. Commands and output are a temporary JSON-lines format, not the official sample format.
+The provisional command runner can register PIBOs, record annual category-wise plastic quantities and calculate obligation targets using BR-01, BR-02 and BR-04. It can also calculate a recycling shortfall from a caller-supplied, already-verified applied total. A separate slice registers processors, records certificate quantities against annual capacity and checks certificate dates. It does not yet implement the full compliance engine. Commands and output are a temporary JSON-lines format, not the official sample format.
 
 From the repository root, run:
 
@@ -22,6 +22,14 @@ python -m src.main examples/recycling_shortfall.jsonl
 
 The example supplies 30.000 tonnes as an assumed already-verified applied total; the program does not verify that figure. For the 40.000-tonne Category II recycling target, the resulting recycling shortfall is 10.000 tonnes. See `docs/recycling_shortfall.md` for its limits.
 
+To see the processor capacity and certificate date example, run:
+
+```text
+python -m src.main examples/processor_certificates.jsonl
+```
+
+The FIFO interpretation and command order are provisional. A date-and-capacity check is not a complete certificate eligibility or allocation check; see `docs/processor_certificates.md`.
+
 Run the tests with:
 
 ```text
@@ -30,4 +38,4 @@ python -m unittest discover -s tests -v
 
 ## Current limits
 
-Records live only for the duration of a command-file run. Certificates, trades, allocation, full shortfall and deferral processing, rule-ID reporting and year-end compliance statements are not yet connected. Several rule interpretations, FY numbering, rounding details and the official input/output format remain pending clarification. See `docs/pibo_and_obligations.md` and the rule notes in `docs/`.
+Records live only for the duration of a command-file run. Certificate ownership, lifecycle transitions, trades, allocation, full shortfall and deferral processing, rule-ID reporting and year-end compliance statements are not yet connected. Several rule interpretations, FY numbering, rounding details and the official input/output format remain pending clarification. See the notes in `docs/`.

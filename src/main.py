@@ -2,18 +2,62 @@
 
 import argparse
 import json
+from datetime import date
 from decimal import Decimal
 
+from src.certificates.processor import Processor
 from src.compliance.obligations import calculate_category_obligations
 from src.compliance.pibo import Pibo
 from src.compliance.shortfalls import calculate_recycling_shortfall
 
 
-def execute_command(command, pibos):
+def execute_command(command, pibos, processors, certificates):
     """Execute one command and return its result; records live for this run."""
     if not isinstance(command, dict):
         raise ValueError("Command must be a JSON object")
     action = command["command"]
+
+    if action == "REGISTER_PROCESSOR":
+        processor = Processor(command["id"], command["name"], command["annual_capacity"])
+        if processor.processor_id in processors:
+            raise ValueError("Processor ID is already registered")
+        processors[processor.processor_id] = processor
+        return {"status": "registered", "processor_id": processor.processor_id}
+
+    if action == "ISSUE_CERTIFICATE":
+        processor_id = command["processor_id"]
+        certificate_id = command["id"]
+        if not isinstance(processor_id, str) or processor_id not in processors:
+            raise ValueError("Processor is not registered")
+        if not isinstance(certificate_id, str) or not certificate_id.strip():
+            raise ValueError("Certificate ID must be a non-empty string")
+        if certificate_id in certificates:
+            raise ValueError("Certificate ID is already registered")
+        try:
+            generated = date.fromisoformat(command["generation_date"])
+        except (ValueError, TypeError) as exc:
+            raise ValueError("Generation date must use YYYY-MM-DD") from exc
+        certificate = processors[processor_id].issue(
+            certificate_id, command["category"], command["tonnes"],
+            command["type"], command["rc_flag"], generated
+        )
+        certificates[certificate_id] = certificate
+        return {"status": "issued", "certificate_id": certificate_id,
+                "valid_tonnes": str(certificate.valid_tonnes),
+                "invalid_tonnes": str(certificate.invalid_tonnes),
+                "expiry_date": certificate.expiry_date().isoformat()}
+
+    if action == "CHECK_CERTIFICATE_DATE_CAPACITY":
+        certificate_id = command["certificate_id"]
+        if not isinstance(certificate_id, str) or certificate_id not in certificates:
+            raise ValueError("Certificate is not registered")
+        try:
+            on_date = date.fromisoformat(command["on_date"])
+        except (ValueError, TypeError) as exc:
+            raise ValueError("Check date must use YYYY-MM-DD") from exc
+        certificate = certificates[certificate_id]
+        return {"certificate_id": certificate_id, "on_date": on_date.isoformat(),
+                "date_and_capacity_valid": certificate.is_date_and_capacity_valid(on_date)}
 
     if action == "REGISTER_PIBO":
         pibo = Pibo(command["id"], command["name"], command["type"])
@@ -49,13 +93,15 @@ def execute_command(command, pibos):
 def run_commands(lines):
     """Process one JSON object per line; return one result per non-empty line."""
     pibos = {}
+    processors = {}
+    certificates = {}
     results = []
     for line_number, line in enumerate(lines, 1):
         if not line.strip():
             continue
         try:
             command = json.loads(line)
-            result = execute_command(command, pibos)
+            result = execute_command(command, pibos, processors, certificates)
         except json.JSONDecodeError:
             result = {"error": "Invalid JSON"}
         except KeyError as exc:

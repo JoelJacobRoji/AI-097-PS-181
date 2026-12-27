@@ -1,0 +1,95 @@
+"""Processor capacity and certificate issuance for an in-memory run."""
+
+from datetime import date
+from decimal import Decimal, InvalidOperation
+
+
+def _tonnes(value, allow_zero):
+    if not isinstance(value, (str, Decimal)):
+        raise ValueError("Tonnes must be a decimal string or Decimal")
+    try:
+        quantity = Decimal(value)
+    except InvalidOperation as exc:
+        raise ValueError("Tonnes must be a valid decimal number") from exc
+    if not quantity.is_finite() or quantity < 0 or (quantity == 0 and not allow_zero):
+        raise ValueError("Tonnes must be finite and positive" if not allow_zero else "Tonnes must be finite and non-negative")
+    try:
+        recorded = quantity.quantize(Decimal("0.001"))
+    except InvalidOperation as exc:
+        raise ValueError("Tonnes are too large") from exc
+    if recorded != quantity:
+        raise ValueError("Tonnes must not exceed three decimal places")
+    return recorded
+
+
+class Certificate:
+    """Certificate quantities after the provisional capacity check."""
+
+    def __init__(self, certificate_id, processor_id, category, certificate_type,
+                 rc_flag, generation_date, valid_tonnes, invalid_tonnes):
+        self.certificate_id = certificate_id
+        self.processor_id = processor_id
+        self.category = category
+        self.certificate_type = certificate_type
+        self.rc_flag = rc_flag
+        self.generation_date = generation_date
+        self.valid_tonnes = valid_tonnes
+        self.invalid_tonnes = invalid_tonnes
+
+    def expiry_date(self):
+        """A certificate expires on 1 April of its generation FY plus two."""
+        fy_start = self.generation_date.year if self.generation_date.month >= 4 else self.generation_date.year - 1
+        return date(fy_start + 2, 4, 1)
+
+    def is_date_and_capacity_valid(self, on_date):
+        """Check dates and nonzero valid tonnes, not full application eligibility."""
+        if type(on_date) is not date:
+            raise ValueError("Check date must be a date")
+        return self.valid_tonnes > 0 and self.generation_date <= on_date < self.expiry_date()
+
+
+class Processor:
+    """A processor with a registered annual capacity shared by categories."""
+
+    def __init__(self, processor_id, name, annual_capacity):
+        if not isinstance(processor_id, str) or not processor_id.strip():
+            raise ValueError("Processor ID must be a non-empty string")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Processor name must be a non-empty string")
+        self.processor_id = processor_id
+        self.name = name
+        self.annual_capacity = _tonnes(annual_capacity, allow_zero=True)
+        self.used_capacity = {}
+        self.last_generation_date = {}
+
+    def issue(self, certificate_id, category, tonnes, certificate_type, rc_flag, generation_date):
+        """Issue in date order within each processor/FY; split excess tonnes.
+
+        Chronological processing and accepting earlier tonnes first are
+        provisional interpretations of BR-06's FIFO wording. Same-day
+        certificates are processed in command order until clarified.
+        """
+        if not isinstance(certificate_id, str) or not certificate_id.strip():
+            raise ValueError("Certificate ID must be a non-empty string")
+        if category not in ("I", "II", "III", "IV"):
+            raise ValueError("Category must be I, II, III or IV")
+        if certificate_type not in ("RECYCLING", "EOL"):
+            raise ValueError("Certificate type must be RECYCLING or EOL")
+        if not isinstance(rc_flag, bool):
+            raise ValueError("RC flag must be true or false")
+        if type(generation_date) is not date or not 2 <= generation_date.year <= 9997:
+            raise ValueError("Generation date must be a supported date")
+        quantity = _tonnes(tonnes, allow_zero=False)
+        fy_start = generation_date.year if generation_date.month >= 4 else generation_date.year - 1
+        last_date = self.last_generation_date.get(fy_start)
+        if last_date is not None and generation_date < last_date:
+            raise ValueError("Certificates must be issued in date order within each processor and FY")
+
+        used = self.used_capacity.get(fy_start, Decimal("0.000"))
+        valid = min(quantity, self.annual_capacity - used)
+        invalid = quantity - valid
+        certificate = Certificate(certificate_id, self.processor_id, category, certificate_type,
+                                  rc_flag, generation_date, valid, invalid)
+        self.used_capacity[fy_start] = used + valid
+        self.last_generation_date[fy_start] = generation_date
+        return certificate
