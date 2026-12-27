@@ -11,9 +11,10 @@ from src.certificates.trading import transfer_certificate
 from src.compliance.obligations import calculate_category_obligations
 from src.compliance.pibo import Pibo
 from src.compliance.shortfalls import calculate_recycling_shortfall
+from src.compliance.year_end import RecyclingYearHistory
 
 
-def execute_command(command, pibos, processors, certificates, allocation_states):
+def execute_command(command, pibos, processors, certificates, allocation_states, year_histories):
     """Execute one command and return its result; records live for this run."""
     if not isinstance(command, dict):
         raise ValueError("Command must be a JSON object")
@@ -92,6 +93,37 @@ def execute_command(command, pibos, processors, certificates, allocation_states)
         pibos[pibo.pibo_id] = pibo
         return {"status": "registered", "pibo_id": pibo.pibo_id}
 
+    if action in ("INITIALIZE_RECYCLING_HISTORY", "CLOSE_RECYCLING_YEAR"):
+        pibo_id = command["pibo_id"]
+        category = command["category"]
+        if not isinstance(pibo_id, str) or pibo_id not in pibos:
+            raise ValueError("PIBO is not registered")
+        if category not in ("II", "III"):
+            raise ValueError("Year-end recycling is currently supported for categories II and III")
+        key = (pibo_id, category)
+        if action == "INITIALIZE_RECYCLING_HISTORY":
+            if key in year_histories:
+                raise ValueError("Recycling history is already initialized")
+            history = RecyclingYearHistory(
+                pibo_id, category, command["first_fy_start_year"],
+                command["previous_shortfall"], command["previous_deferred"],
+                command["earlier_shortfall"], command["earlier_deferred"]
+            )
+            year_histories[key] = history
+            return {"status": "history_initialized", "pibo_id": pibo_id, "category": category}
+        if key not in year_histories:
+            raise ValueError("Initialize prior recycling history before closing")
+        try:
+            on_date = date.fromisoformat(command["on_date"])
+        except (ValueError, TypeError) as exc:
+            raise ValueError("Close date must use YYYY-MM-DD") from exc
+        result = year_histories[key].close_year(
+            pibos[pibo_id], command["fy_start_year"], on_date,
+            command["request_deferral"], allocation_states
+        )
+        return {name: str(value) if isinstance(value, Decimal) else value
+                for name, value in result.items()}
+
     if action in ("ALLOCATE_CATEGORY_I", "ALLOCATE_CATEGORY_II", "ALLOCATE_CATEGORY_III"):
         pibo_id = command["pibo_id"]
         if not isinstance(pibo_id, str) or pibo_id not in pibos:
@@ -137,13 +169,14 @@ def run_commands(lines):
     processors = {}
     certificates = {}
     allocation_states = {}
+    year_histories = {}
     results = []
     for line_number, line in enumerate(lines, 1):
         if not line.strip():
             continue
         try:
             command = json.loads(line)
-            result = execute_command(command, pibos, processors, certificates, allocation_states)
+            result = execute_command(command, pibos, processors, certificates, allocation_states, year_histories)
         except json.JSONDecodeError:
             result = {"error": "Invalid JSON"}
         except KeyError as exc:

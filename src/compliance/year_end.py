@@ -1,0 +1,111 @@
+"""Provisional Category II/III recycling year-end deferral and EC."""
+
+from datetime import date
+from decimal import Decimal
+
+from src.compliance.carry_forward import is_shortfall_within_five_percent
+from src.compliance.environmental_compensation import calculate_environmental_compensation
+from src.compliance.obligations import calculate_category_obligations
+
+
+class RecyclingYearHistory:
+    """Maintain explicit earlier history and sequential closed years for one category."""
+
+    def __init__(self, pibo_id, category, first_fy_start_year,
+                 previous_shortfall, previous_deferred, earlier_shortfall, earlier_deferred):
+        if not isinstance(pibo_id, str) or not pibo_id.strip():
+            raise ValueError("PIBO ID must be a non-empty string")
+        if category not in ("II", "III"):
+            raise ValueError("Year-end recycling is currently supported for categories II and III")
+        if type(first_fy_start_year) is not int or not 3 <= first_fy_start_year <= 9998:
+            raise ValueError("First FY start must be a supported year")
+        flags = (previous_shortfall, previous_deferred, earlier_shortfall, earlier_deferred)
+        if any(type(flag) is not bool for flag in flags):
+            raise ValueError("History values must be true or false")
+        if (previous_deferred and not previous_shortfall) or (earlier_deferred and not earlier_shortfall):
+            raise ValueError("A deferred year must have a shortfall")
+
+        self.pibo_id = pibo_id
+        self.category = category
+        self.first_fy_start_year = first_fy_start_year
+        self.earlier = {
+            first_fy_start_year - 1: {"had_shortfall": previous_shortfall, "deferred": previous_deferred},
+            first_fy_start_year - 2: {"had_shortfall": earlier_shortfall, "deferred": earlier_deferred},
+        }
+        self.records = {}
+
+    def close_year(self, pibo, fy_start_year, on_date, request_deferral, allocation_states):
+        """Close a calculated obligation exactly at FY end, using a rolling 3-FY window.
+
+        The caller provides explicit prior history and must allocate certificates
+        before closing. Rolling-window behaviour and prior-history inputs are
+        provisional until the organisers clarify BR-09.
+        """
+        if pibo.pibo_id != self.pibo_id:
+            raise ValueError("PIBO does not match the year-end history")
+        if type(fy_start_year) is not int or not 3 <= fy_start_year <= 9998:
+            raise ValueError("FY start must be a supported year")
+        if type(on_date) is not date or on_date != date(fy_start_year + 1, 3, 31):
+            raise ValueError("Close date must be 31 March at the end of the requested FY")
+        if type(request_deferral) is not bool:
+            raise ValueError("Deferral request must be true or false")
+        expected_year = self.first_fy_start_year + len(self.records)
+        if fy_start_year != expected_year:
+            raise ValueError("Years must be closed once each, in consecutive FY order")
+
+        key = (self.pibo_id, fy_start_year, self.category)
+        state = allocation_states.get(key)
+        if state is None:
+            raise ValueError("Run allocation for this PIBO, FY and category before closing")
+        if state.get("closed", False):
+            raise ValueError("This recycling year is already closed")
+        if any(other_pibo == self.pibo_id and other_state["last_date"] > on_date
+               for (other_pibo, _, _), other_state in allocation_states.items()):
+            raise ValueError("Cannot close before a later allocation for this PIBO")
+        for (other_pibo, other_year, other_category), other_state in allocation_states.items():
+            if (other_pibo == self.pibo_id and other_category == self.category
+                    and other_year < fy_start_year and not other_state.get("closed", False)):
+                raise ValueError("Close earlier allocated years for this category first")
+
+        current_target = calculate_category_obligations(pibo, fy_start_year, state["fy_number"], self.category)["recycling"]
+        if current_target != state["target"]:
+            raise ValueError("The recorded obligation changed after allocation")
+        target = state["target"]
+        applied = state["total_applied"]
+        shortfall = target - applied
+
+        def history_for(year):
+            if year in self.records:
+                record = self.records[year]
+                return {"had_shortfall": record["shortfall"] > 0, "deferred": record["deferred"]}
+            return self.earlier[year]
+
+        previous = history_for(fy_start_year - 1)
+        earlier = history_for(fy_start_year - 2)
+        eligible_size = is_shortfall_within_five_percent(target, shortfall)
+        used_recently = previous["deferred"] or earlier["deferred"]
+        deferred = request_deferral and eligible_size and not used_recently
+
+        if deferred:
+            deferral_status = "GRANTED"
+        elif not request_deferral:
+            deferral_status = "NOT_REQUESTED"
+        elif shortfall == 0:
+            deferral_status = "NO_SHORTFALL"
+        elif not eligible_size:
+            deferral_status = "OVER_FIVE_PERCENT"
+        else:
+            deferral_status = "ALREADY_USED_IN_WINDOW"
+
+        ec_payable = Decimal("0") if deferred else calculate_environmental_compensation(
+            shortfall, self.category, previous["had_shortfall"], earlier["had_shortfall"]
+        )
+        record = {"pibo_id": self.pibo_id, "fy_start_year": fy_start_year,
+                  "category": self.category, "target": target, "applied": applied,
+                  "shortfall": shortfall, "deferred": deferred, "deferral_status": deferral_status,
+                  "previous_shortfall": previous["had_shortfall"],
+                  "earlier_shortfall": earlier["had_shortfall"], "ec_payable": ec_payable}
+        self.records[fy_start_year] = record
+        state["closed"] = True
+        state["last_date"] = on_date
+        return record

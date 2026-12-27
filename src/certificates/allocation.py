@@ -160,6 +160,8 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
                  "cross_applied": Decimal("0.000"),
                  "last_date": on_date}
     else:
+        if state.get("closed", False):
+            raise ValueError("This recycling year is already closed")
         if state["fy_number"] != fy_number or state["target"] != target:
             raise ValueError("The recorded obligation must not change after allocation")
         if on_date < state["last_date"]:

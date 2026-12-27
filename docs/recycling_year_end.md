@@ -1,0 +1,11 @@
+# Provisional Category II and III recycling year-end
+
+This flow connects the existing Category II/III allocation totals to the BR-09 shortfall size check and BR-10 EC calculation. It does not cover Category I RC, Category IV, payment, refund, back-fulfilment or the final compliance statement.
+
+Before closing the first FY for a PIBO and category, `INITIALIZE_RECYCLING_HISTORY` requires explicit booleans for whether each of the preceding two FYs had a shortfall and whether each was deferred. These inputs must come from actual records, not an assumption that missing data means no shortfall. The example's `false` values are fictional. A deferred year must also be recorded as a shortfall. Records live only for the current command-file run.
+
+Run allocation first. `CLOSE_RECYCLING_YEAR` then closes that category on 31 March of the FY, using the allocation's target and applied quantities. Years are closed once and consecutively from the initialized first FY. Closing freezes further allocation to that obligation. An explicit boolean `request_deferral` states whether the PIBO requests deferral. A positive shortfall at or below 5% can be deferred if no deferral was recorded for the same PIBO and category in the preceding two FYs. This rolling three-FY interpretation is provisional. Otherwise EC applies to the whole shortfall using prior same-category shortfall history, including a deferred shortfall.
+
+`ec_payable` is the amount calculated as payable, not proof of payment. A granted deferral does not yet model when or how the deferred obligation is fulfilled; BR-11 back-fulfilment is not connected. No official rule IDs or final report are produced. These decisions and the initial history interface must be revisited when the organisers provide clarification and official files.
+
+Run `python -m src.main examples/recycling_year_end.jsonl` for a fictional example. In FY 2026-27, a target of 40 and shortfall of 2 tonnes qualifies for deferral. In FY 2027-28, a target of 50 and shortfall of 2 tonnes is within 5%, but a second deferral request is denied under the provisional rolling-window interpretation. EC is 2 × 7,500 × 1.5 = 22,500 rupees because the category also had a shortfall in the preceding FY.
