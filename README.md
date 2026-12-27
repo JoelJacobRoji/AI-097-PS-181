@@ -54,6 +54,14 @@ python -m src.main examples/category_iii_allocation.jsonl
 
 This demonstrates the 40% EOL cap. The cap, rounding and exclusions are described in `docs/category_iii_allocation.md`.
 
+For the limited Category I RC-first allocation flow, run:
+
+```text
+python -m src.main examples/category_i_allocation.jsonl
+```
+
+It reports RC and recycling shortfalls separately, with the applied certificate IDs and quantities. See `docs/category_i_allocation.md` for scope and provisional assumptions.
+
 Run the tests with:
 
 ```text
@@ -62,4 +70,4 @@ python -m unittest discover -s tests -v
 
 ## Current limits
 
-Records live only for the duration of a command-file run. Allocation beyond the limited Category II and III slices, certificate revocation, partial transfers, full shortfall and deferral processing, rule-ID reporting and year-end compliance statements are not yet connected. Several rule interpretations, FY numbering, rounding details and the official input/output format remain pending clarification. See the notes in `docs/`.
+Records live only for the duration of a command-file run. Allocation beyond the limited Category I, II and III slices, certificate revocation, partial transfers, full shortfall and deferral processing, rule-ID reporting and year-end compliance statements are not yet connected. Several rule interpretations, FY numbering, rounding details and the official input/output format remain pending clarification. See the notes in `docs/`.
