@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from src.compliance.obligations import calculate_category_obligations
 from src.compliance.pibo import Pibo
+from src.compliance.shortfalls import calculate_recycling_shortfall
 
 
 def execute_command(command, pibos):
@@ -21,7 +22,7 @@ def execute_command(command, pibos):
         pibos[pibo.pibo_id] = pibo
         return {"status": "registered", "pibo_id": pibo.pibo_id}
 
-    if action not in ("RECORD_QUANTITY", "CALCULATE_OBLIGATIONS"):
+    if action not in ("RECORD_QUANTITY", "CALCULATE_OBLIGATIONS", "CALCULATE_RECYCLING_SHORTFALL"):
         raise ValueError("Unknown command")
     pibo_id = command["pibo_id"]
     if not isinstance(pibo_id, str) or pibo_id not in pibos:
@@ -32,9 +33,15 @@ def execute_command(command, pibos):
         pibo.record_quantity(command["fy_start_year"], command["category"], command["tonnes"])
         return {"status": "recorded", "pibo_id": pibo_id}
 
-    result = calculate_category_obligations(
-        pibo, command["fy_start_year"], command["fy_number"], command["category"]
-    )
+    if action == "CALCULATE_RECYCLING_SHORTFALL":
+        result = calculate_recycling_shortfall(
+            pibo, command["fy_start_year"], command["fy_number"],
+            command["category"], command["verified_applied_tonnes"]
+        )
+    else:
+        result = calculate_category_obligations(
+            pibo, command["fy_start_year"], command["fy_number"], command["category"]
+        )
     return {key: str(value) if isinstance(value, Decimal) else value
             for key, value in result.items()}
 

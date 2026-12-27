@@ -4,7 +4,7 @@ Plastic EPR Credit Compliance Engine for Team AI-097, problem statement PS-181. 
 
 ## Current runnable slice
 
-The provisional command runner can register PIBOs, record annual category-wise plastic quantities and calculate obligation targets using BR-01, BR-02 and BR-04. It does not yet implement the full compliance engine. Commands and output are a temporary JSON-lines format, not the official sample format.
+The provisional command runner can register PIBOs, record annual category-wise plastic quantities and calculate obligation targets using BR-01, BR-02 and BR-04. It can also calculate a recycling shortfall from a caller-supplied, already-verified applied total. It does not validate or allocate certificates and does not yet implement the full compliance engine. Commands and output are a temporary JSON-lines format, not the official sample format.
 
 From the repository root, run:
 
@@ -13,6 +13,14 @@ python -m src.main examples/obligations.jsonl
 ```
 
 The example uses a fictional PIBO. For Category I in FY 2026-27, its two prior quantities of 100 and 120 tonnes give a target base of 110.000 tonnes. With FY2's 60% recycling rate, the recycling target is 66.000 tonnes. The current-year quantity of 200 tonnes produces a separate RC obligation of 60.000 tonnes.
+
+To run the illustrative shortfall example:
+
+```text
+python -m src.main examples/recycling_shortfall.jsonl
+```
+
+The example supplies 30.000 tonnes as an assumed already-verified applied total; the program does not verify that figure. For the 40.000-tonne Category II recycling target, the resulting recycling shortfall is 10.000 tonnes. See `docs/recycling_shortfall.md` for its limits.
 
 Run the tests with:
 
