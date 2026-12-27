@@ -72,10 +72,12 @@ class CategoryIIAllocationTests(unittest.TestCase):
         self.assertEqual(result["total_applied"], "0.000")
         self.assertEqual(result["recycling_shortfall"], "40.000")
 
-    def test_previous_year_certificate_is_not_used_in_this_slice(self):
+    def test_previous_year_certificate_is_limited_to_ten_percent(self):
         self.certificate("C1", "20", date(2025, 5, 1))
         result = self.allocate()
-        self.assertEqual(result["total_applied"], "0.000")
+        self.assertEqual(result["total_applied"], "4.000")
+        self.assertEqual(result["carry_forward_applied"], "4.000")
+        self.assertEqual(result["recycling_shortfall"], "36.000")
 
     def test_cannot_change_fy_number_or_backdate_after_allocation(self):
         self.certificate("C1", "10", date(2026, 4, 1))

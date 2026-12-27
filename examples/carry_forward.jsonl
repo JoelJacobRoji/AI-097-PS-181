@@ -1,0 +1,11 @@
+{"command":"REGISTER_PIBO","id":"P1","name":"Example PIBO","type":"Producer"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2024,"category":"II","tonnes":"100"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2025,"category":"II","tonnes":"100"}
+{"command":"REGISTER_PROCESSOR","id":"R1","name":"Example Processor","annual_capacity":"100"}
+{"command":"ISSUE_CERTIFICATE","id":"OLD","processor_id":"R1","category":"II","tonnes":"30","type":"RECYCLING","rc_flag":false,"generation_date":"2025-05-01"}
+{"command":"LIST_CERTIFICATE","certificate_id":"OLD","on_date":"2025-05-02"}
+{"command":"TRANSFER_CERTIFICATE","certificate_id":"OLD","buyer_id":"P1","on_date":"2025-05-03","trade_value":"30000"}
+{"command":"ISSUE_CERTIFICATE","id":"NEW","processor_id":"R1","category":"II","tonnes":"50","type":"RECYCLING","rc_flag":false,"generation_date":"2026-05-01"}
+{"command":"LIST_CERTIFICATE","certificate_id":"NEW","on_date":"2026-05-02"}
+{"command":"TRANSFER_CERTIFICATE","certificate_id":"NEW","buyer_id":"P1","on_date":"2026-05-03","trade_value":"50000"}
+{"command":"ALLOCATE_CATEGORY_II","pibo_id":"P1","fy_start_year":2026,"fy_number":2,"on_date":"2026-05-04"}

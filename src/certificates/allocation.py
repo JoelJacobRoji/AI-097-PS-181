@@ -108,18 +108,18 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
 
 
 def allocate_category_ii(pibo, certificates, fy_start_year, fy_number, on_date, allocation_states):
-    """Allocate current-FY Category II recycling certificates to one PIBO.
+    """Allocate Category II recycling certificates to one PIBO.
 
     The caller supplies all certificate records and a shared in-memory state
     for the command-file run. Category I substitution is capped at 10% of
-    the Category II target. Prior-FY carry-forward remains unsupported.
+    the Category II target. Prior-FY own-category use is capped at 10%.
     """
     return _allocate_recycling(pibo, certificates, fy_start_year, fy_number,
                                on_date, allocation_states, "II")
 
 
 def allocate_category_iii(pibo, certificates, fy_start_year, fy_number, on_date, allocation_states):
-    """Allocate current-FY Category III recycling and EOL within the EOL cap."""
+    """Allocate Category III recycling and EOL within carry-forward and EOL caps."""
     return _allocate_recycling(pibo, certificates, fy_start_year, fy_number,
                                on_date, allocation_states, "III")
 
@@ -139,6 +139,7 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
     if state is None:
         state = {"target": target, "fy_number": fy_number,
                  "total_applied": Decimal("0.000"), "eol_applied": Decimal("0.000"),
+                 "carried_applied": Decimal("0.000"),
                  "cross_applied": Decimal("0.000"),
                  "last_date": on_date}
     else:
@@ -150,6 +151,8 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
     # Flooring is provisional and prevents applying more than the exact 40%
     # cap when the cap falls between quantities representable to 0.001 t.
     eol_limit = (target * Decimal("0.40")).quantize(Decimal("0.001"), rounding=ROUND_DOWN)
+    # As with the EOL cap, flooring to kg precision is provisional.
+    carry_limit = (target * Decimal("0.10")).quantize(Decimal("0.001"), rounding=ROUND_DOWN)
     candidates = []
     for certificate in certificates.values():
         generated_fy = (certificate.generation_date.year if certificate.generation_date.month >= 4
@@ -161,7 +164,7 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
                      or (category == "III" and certificate.certificate_type == "EOL"
                          and not certificate.rc_flag))
                 and certificate.status in ("TRANSFERRED", "APPLIED")
-                and generated_fy == fy_start_year
+                and generated_fy in (fy_start_year - 1, fy_start_year)
                 and certificate.last_event_date <= on_date
                 and certificate.is_date_and_capacity_valid(on_date)
                 and remaining > 0):
@@ -177,6 +180,11 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
             break
         remaining = certificate.valid_tonnes - certificate.applied_tonnes
         applied = min(remaining, needed)
+        generated_fy = (certificate.generation_date.year if certificate.generation_date.month >= 4
+                        else certificate.generation_date.year - 1)
+        carried = generated_fy == fy_start_year - 1
+        if carried:
+            applied = min(applied, carry_limit - state["carried_applied"])
         if certificate.certificate_type == "EOL":
             applied = min(applied, eol_limit - state["eol_applied"])
         if applied <= 0:
@@ -185,14 +193,19 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
         certificate.status = "APPLIED"
         certificate.last_event_date = on_date
         state["total_applied"] += applied
+        if carried:
+            state["carried_applied"] += applied
         if certificate.certificate_type == "EOL":
             state["eol_applied"] += applied
         needed -= applied
         newly_applied.append({"certificate_id": certificate.certificate_id, "tonnes": str(applied)})
 
-    # BR-07: only after the usable Category II certificates are exhausted.
+    # BR-07: conservatively require Category II candidates to be exhausted,
+    # even when an unused carried portion cannot count because of the cap.
     cross_limit = (target * Decimal("0.10")).quantize(Decimal("0.001"), rounding=ROUND_DOWN)
-    if category == "II" and needed > 0 and state["cross_applied"] < cross_limit:
+    category_ii_exhausted = all(cert.valid_tonnes == cert.applied_tonnes for cert in candidates)
+    if (category == "II" and needed > 0 and category_ii_exhausted
+            and state["cross_applied"] < cross_limit):
         category_i_state = allocation_states.get((pibo.pibo_id, fy_start_year, "I"))
         rc_first_satisfied = (category_i_state is not None
                               and category_i_state["rc_applied"] >= category_i_state["rc_target"])
@@ -233,6 +246,8 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
     result = {"pibo_id": pibo.pibo_id, "fy_start_year": fy_start_year, "category": category,
             "recycling_target": str(target), "newly_applied": newly_applied,
             "total_applied": str(state["total_applied"]),
+            "carry_forward_limit": str(carry_limit),
+            "carry_forward_applied": str(state["carried_applied"]),
             "recycling_shortfall": str(target - state["total_applied"])}
     if category == "III":
         result["eol_limit"] = str(eol_limit)
