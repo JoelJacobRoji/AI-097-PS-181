@@ -5,6 +5,7 @@ import json
 from datetime import date
 from decimal import Decimal
 
+from src.certificates.allocation import allocate_category_ii
 from src.certificates.processor import Processor
 from src.certificates.trading import transfer_certificate
 from src.compliance.obligations import calculate_category_obligations
@@ -12,7 +13,7 @@ from src.compliance.pibo import Pibo
 from src.compliance.shortfalls import calculate_recycling_shortfall
 
 
-def execute_command(command, pibos, processors, certificates):
+def execute_command(command, pibos, processors, certificates, allocation_states):
     """Execute one command and return its result; records live for this run."""
     if not isinstance(command, dict):
         raise ValueError("Command must be a JSON object")
@@ -91,6 +92,17 @@ def execute_command(command, pibos, processors, certificates):
         pibos[pibo.pibo_id] = pibo
         return {"status": "registered", "pibo_id": pibo.pibo_id}
 
+    if action == "ALLOCATE_CATEGORY_II":
+        pibo_id = command["pibo_id"]
+        if not isinstance(pibo_id, str) or pibo_id not in pibos:
+            raise ValueError("PIBO is not registered")
+        try:
+            on_date = date.fromisoformat(command["on_date"])
+        except (ValueError, TypeError) as exc:
+            raise ValueError("Allocation date must use YYYY-MM-DD") from exc
+        return allocate_category_ii(pibos[pibo_id], certificates, command["fy_start_year"],
+                                    command["fy_number"], on_date, allocation_states)
+
     if action not in ("RECORD_QUANTITY", "CALCULATE_OBLIGATIONS", "CALCULATE_RECYCLING_SHORTFALL"):
         raise ValueError("Unknown command")
     pibo_id = command["pibo_id"]
@@ -120,13 +132,14 @@ def run_commands(lines):
     pibos = {}
     processors = {}
     certificates = {}
+    allocation_states = {}
     results = []
     for line_number, line in enumerate(lines, 1):
         if not line.strip():
             continue
         try:
             command = json.loads(line)
-            result = execute_command(command, pibos, processors, certificates)
+            result = execute_command(command, pibos, processors, certificates, allocation_states)
         except json.JSONDecodeError:
             result = {"error": "Invalid JSON"}
         except KeyError as exc:

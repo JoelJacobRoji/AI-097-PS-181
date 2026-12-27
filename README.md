@@ -38,6 +38,14 @@ python -m src.main examples/certificate_trade.jsonl
 
 This currently transfers all valid tonnes as a whole lot; partial-transfer and lifecycle details await clarification. See `docs/certificate_trading.md`.
 
+To see the limited Category II recycling allocation flow, run:
+
+```text
+python -m src.main examples/category_ii_allocation.jsonl
+```
+
+This records certificate IDs and amounts applied, and prevents the same tonnes from being used twice within the run. It handles only current-FY, Category II recycling certificates; see `docs/category_ii_allocation.md` for the full scope and provisional assumptions.
+
 Run the tests with:
 
 ```text
@@ -46,4 +54,4 @@ python -m unittest discover -s tests -v
 
 ## Current limits
 
-Records live only for the duration of a command-file run. Certificate application and revocation, partial transfers, allocation, full shortfall and deferral processing, rule-ID reporting and year-end compliance statements are not yet connected. Several rule interpretations, FY numbering, rounding details and the official input/output format remain pending clarification. See the notes in `docs/`.
+Records live only for the duration of a command-file run. Allocation beyond the limited Category II slice, certificate revocation, partial transfers, full shortfall and deferral processing, rule-ID reporting and year-end compliance statements are not yet connected. Several rule interpretations, FY numbering, rounding details and the official input/output format remain pending clarification. See the notes in `docs/`.

@@ -1,0 +1,9 @@
+# Category II recycling allocation slice
+
+`ALLOCATE_CATEGORY_II` connects a PIBO's Category II recycling target to certificates recorded in the same in-memory command-file run. Run `python -m src.main examples/category_ii_allocation.jsonl` for a fictional example. The command takes `pibo_id`, `fy_start_year`, `fy_number` and `on_date`. The output lists newly applied IDs and tonnes, total applied and the resulting recycling shortfall. A repeated command tracks prior applications instead of counting them twice.
+
+Only certificates owned by the PIBO, transferred and valid on the allocation date, with valid unused tonnes, Category II, type RECYCLING and generation in the current FY are considered. They are sorted by expiry, generation date, RC before plain recycling when dates tie, then ID. The program records applied tonnes on each certificate and may partially use a certificate; under the current provisional lifecycle, a partially used certificate is marked APPLIED and its remaining valid tonnes may be used later while eligible. It cannot be transferred again. The original brief's exact partial-application lifecycle still needs clarification.
+
+This intentionally limited flow does not use prior-year certificates, Category I substitution, EOL, Category I RC or Category IV. It does not apply deferral, EC, refunds, revocation or rule-ID reporting. The existing issuance, capacity, transfer and lifecycle assumptions also apply. Results are not final compliance statements and official command/output formats are still pending. Certificate and allocation records are held in memory only for one command-file run.
+
+The example's FY2 Category II target is 40.000 tonnes. Two certificates were generated on the same date: RC-flagged C2 is applied first for 20.000 tonnes, then C1 for 20.000 tonnes. C1 retains 10.000 valid unused tonnes. The next allocation applies nothing again.

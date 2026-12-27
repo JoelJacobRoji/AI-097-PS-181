@@ -35,6 +35,7 @@ class Certificate:
         self.generation_date = generation_date
         self.valid_tonnes = valid_tonnes
         self.invalid_tonnes = invalid_tonnes
+        self.applied_tonnes = Decimal("0.000")
         self.status = "ISSUED"
         self.owner_id = None
         self.transferred_once = False
