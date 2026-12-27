@@ -44,7 +44,7 @@ To see the limited Category II recycling allocation flow, run:
 python -m src.main examples/category_ii_allocation.jsonl
 ```
 
-This records certificate IDs and amounts applied, and prevents the same tonnes from being used twice within the run. It handles Category II recycling certificates from the current and immediately previous FY, subject to the carry-forward cap, and the limited current-FY Category I-to-II exception; see `docs/category_ii_allocation.md` for scope and provisional assumptions.
+This records certificate IDs and amounts applied, and prevents the same tonnes from being used twice within the run. It handles Category II recycling certificates from the current and immediately previous FY, subject to the carry-forward cap, and the limited Category I-to-II exception; see `docs/category_ii_allocation.md` for scope and provisional assumptions.
 
 To run the cross-category example:
 
@@ -73,6 +73,12 @@ python -m src.main examples/category_i_allocation.jsonl
 ```
 
 It reports RC and recycling shortfalls separately, with the applied certificate IDs and quantities. See `docs/category_i_allocation.md` for scope and provisional assumptions.
+
+The provisional Category I carry-forward and RC-first example can be run with:
+
+```text
+python -m src.main examples/category_i_carry_forward.jsonl
+```
 
 Run the tests with:
 

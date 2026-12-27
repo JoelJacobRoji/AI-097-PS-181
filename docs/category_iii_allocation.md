@@ -6,6 +6,6 @@ Candidates follow BR-08: expiry, generation date, RC before plain recycling befo
 
 Provisional decisions: the 40% cap is calculated from the Category III recycling target, and when it is not exactly representable to three decimal places it is rounded down to avoid exceeding the exact cap. RC-flagged EOL certificates are excluded pending clarification of their meaning. Partial application and certificate lifecycle, FIFO capacity, trading and FY numbering follow the other documented provisional assumptions. Confirm these with the official sample files or organisers.
 
-This slice excludes Category I and IV, cross-category substitution, EC, refunds, revocation and rule-ID reporting. Category I carry-forward remains unsupported. It is not a final compliance statement.
+This slice excludes Category I and IV, cross-category substitution, EC, refunds, revocation and rule-ID reporting. Previous-FY generation is provisionally treated as carry-forward regardless of when the current owner acquired the certificate. It is not a final compliance statement.
 
 Run `python -m src.main examples/category_iii_allocation.jsonl` for a fictional example. At an FY3 target of 100.000 tonnes, same-date recycling is applied first for 60.000 tonnes and EOL is limited to 40.000 tonnes.

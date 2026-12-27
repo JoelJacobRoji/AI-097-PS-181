@@ -18,10 +18,10 @@ def _check_other_allocations(pibo_id, fy_start_year, fy_number, on_date, allocat
 
 
 def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, allocation_states):
-    """Apply current-FY Category I recycling certificates to RC first.
+    """Apply Category I recycling certificates to RC first.
 
-    Only transferred, current-FY certificates are handled. Partial-application
-    lifecycle behaviour is provisional; prior-FY carry-forward is excluded.
+    Transferred current- and previous-FY certificates are handled. The shared
+    carry-forward cap for RC and recycling is a provisional interpretation.
     """
     if type(on_date) is not date:
         raise ValueError("Allocation date must be a date")
@@ -33,12 +33,14 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
     obligations = calculate_category_obligations(pibo, fy_start_year, fy_number, "I")
     rc_target = obligations["recycled_content"]
     recycling_target = obligations["recycling"]
+    carry_limit = (recycling_target * Decimal("0.10")).quantize(Decimal("0.001"), rounding=ROUND_DOWN)
     key = (pibo.pibo_id, fy_start_year, "I")
     state = allocation_states.get(key)
     if state is None:
         state = {"rc_target": rc_target, "recycling_target": recycling_target,
                  "fy_number": fy_number, "rc_applied": Decimal("0.000"),
-                 "recycling_applied": Decimal("0.000"), "last_date": on_date}
+                 "recycling_applied": Decimal("0.000"), "carried_applied": Decimal("0.000"),
+                 "last_date": on_date}
     else:
         if (state["fy_number"] != fy_number or state["rc_target"] != rc_target
                 or state["recycling_target"] != recycling_target):
@@ -55,7 +57,7 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
                 and certificate.category == "I"
                 and certificate.certificate_type == "RECYCLING"
                 and certificate.status in ("TRANSFERRED", "APPLIED")
-                and generated_fy == fy_start_year
+                and generated_fy in (fy_start_year - 1, fy_start_year)
                 and certificate.last_event_date <= on_date
                 and certificate.is_date_and_capacity_valid(on_date)
                 and remaining > 0):
@@ -65,11 +67,24 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
 
     newly_applied = []
 
+    def is_carried(certificate):
+        generated = certificate.generation_date
+        generated_fy = generated.year if generated.month >= 4 else generated.year - 1
+        return generated_fy == fy_start_year - 1
+
+    def available_within_cap(certificate):
+        available = certificate.valid_tonnes - certificate.applied_tonnes
+        if is_carried(certificate):
+            available = min(available, carry_limit - state["carried_applied"])
+        return available
+
     def apply(certificate, amount, purpose):
         certificate.applied_tonnes += amount
         certificate.status = "APPLIED"
         certificate.last_event_date = on_date
         state[purpose + "_applied"] += amount
+        if is_carried(certificate):
+            state["carried_applied"] += amount
         newly_applied.append({"certificate_id": certificate.certificate_id,
                               "purpose": purpose.upper(), "tonnes": str(amount)})
 
@@ -79,7 +94,7 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
         if needed <= 0:
             break
         if certificate.rc_flag:
-            available = certificate.valid_tonnes - certificate.applied_tonnes
+            available = available_within_cap(certificate)
             amount = min(available, needed)
             if amount > 0:
                 apply(certificate, amount, "rc")
@@ -91,7 +106,7 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
             break
         if certificate.rc_flag and state["rc_applied"] < rc_target:
             continue
-        available = certificate.valid_tonnes - certificate.applied_tonnes
+        available = available_within_cap(certificate)
         amount = min(available, needed)
         if amount > 0:
             apply(certificate, amount, "recycling")
@@ -104,6 +119,8 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
             "recycling_target": str(recycling_target),
             "recycling_applied": str(state["recycling_applied"]),
             "recycling_shortfall": str(recycling_target - state["recycling_applied"]),
+            "carry_forward_limit": str(carry_limit),
+            "carry_forward_applied": str(state["carried_applied"]),
             "newly_applied": newly_applied}
 
 
@@ -218,7 +235,7 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
                     and certificate.category == "I"
                     and certificate.certificate_type == "RECYCLING"
                     and certificate.status in ("TRANSFERRED", "APPLIED")
-                    and generated_fy == fy_start_year
+                    and generated_fy in (fy_start_year - 1, fy_start_year)
                     and certificate.last_event_date <= on_date
                     and certificate.is_date_and_capacity_valid(on_date)
                     and (not certificate.rc_flag or rc_first_satisfied)
@@ -232,11 +249,20 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
                 break
             available = certificate.valid_tonnes - certificate.applied_tonnes
             applied = min(available, needed, allowance)
+            generated_fy = (certificate.generation_date.year if certificate.generation_date.month >= 4
+                            else certificate.generation_date.year - 1)
+            carried = generated_fy == fy_start_year - 1
+            if carried:
+                applied = min(applied, carry_limit - state["carried_applied"])
+            if applied <= 0:
+                continue
             certificate.applied_tonnes += applied
             certificate.status = "APPLIED"
             certificate.last_event_date = on_date
             state["total_applied"] += applied
             state["cross_applied"] += applied
+            if carried:
+                state["carried_applied"] += applied
             needed -= applied
             newly_applied.append({"certificate_id": certificate.certificate_id,
                                   "tonnes": str(applied), "source_category": "I"})
