@@ -44,7 +44,13 @@ To see the limited Category II recycling allocation flow, run:
 python -m src.main examples/category_ii_allocation.jsonl
 ```
 
-This records certificate IDs and amounts applied, and prevents the same tonnes from being used twice within the run. It handles only current-FY, Category II recycling certificates; see `docs/category_ii_allocation.md` for the full scope and provisional assumptions.
+This records certificate IDs and amounts applied, and prevents the same tonnes from being used twice within the run. It handles current-FY Category II recycling certificates and the limited Category I-to-II exception; see `docs/category_ii_allocation.md` for the full scope and provisional assumptions.
+
+To run the cross-category example:
+
+```text
+python -m src.main examples/cross_category.jsonl
+```
 
 For the limited Category III recycling and EOL allocation flow, run:
 

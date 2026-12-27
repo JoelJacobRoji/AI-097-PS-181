@@ -6,6 +6,17 @@ from decimal import Decimal, ROUND_DOWN
 from src.compliance.obligations import calculate_category_obligations
 
 
+def _check_other_allocations(pibo_id, fy_start_year, fy_number, on_date, allocation_states):
+    """Avoid applying the same PIBO's certificates backwards through time."""
+    for (other_pibo, other_fy, _), state in allocation_states.items():
+        if other_pibo != pibo_id:
+            continue
+        if on_date < state["last_date"]:
+            raise ValueError("Allocations for a PIBO must be in date order")
+        if other_fy == fy_start_year and state["fy_number"] != fy_number:
+            raise ValueError("The FY number must be consistent across a PIBO's categories")
+
+
 def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, allocation_states):
     """Apply current-FY Category I recycling certificates to RC first.
 
@@ -17,6 +28,7 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
     actual_fy = on_date.year if on_date.month >= 4 else on_date.year - 1
     if type(fy_start_year) is not int or actual_fy != fy_start_year:
         raise ValueError("Allocation date must be within the requested FY")
+    _check_other_allocations(pibo.pibo_id, fy_start_year, fy_number, on_date, allocation_states)
 
     obligations = calculate_category_obligations(pibo, fy_start_year, fy_number, "I")
     rc_target = obligations["recycled_content"]
@@ -99,8 +111,8 @@ def allocate_category_ii(pibo, certificates, fy_start_year, fy_number, on_date, 
     """Allocate current-FY Category II recycling certificates to one PIBO.
 
     The caller supplies all certificate records and a shared in-memory state
-    for the command-file run. Carry-forward, Category I substitution and
-    other categories are intentionally outside this provisional slice.
+    for the command-file run. Category I substitution is capped at 10% of
+    the Category II target. Prior-FY carry-forward remains unsupported.
     """
     return _allocate_recycling(pibo, certificates, fy_start_year, fy_number,
                                on_date, allocation_states, "II")
@@ -118,6 +130,7 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
     actual_fy = on_date.year if on_date.month >= 4 else on_date.year - 1
     if type(fy_start_year) is not int or actual_fy != fy_start_year:
         raise ValueError("Allocation date must be within the requested FY")
+    _check_other_allocations(pibo.pibo_id, fy_start_year, fy_number, on_date, allocation_states)
 
     obligations = calculate_category_obligations(pibo, fy_start_year, fy_number, category)
     target = obligations["recycling"]
@@ -126,6 +139,7 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
     if state is None:
         state = {"target": target, "fy_number": fy_number,
                  "total_applied": Decimal("0.000"), "eol_applied": Decimal("0.000"),
+                 "cross_applied": Decimal("0.000"),
                  "last_date": on_date}
     else:
         if state["fy_number"] != fy_number or state["target"] != target:
@@ -176,6 +190,44 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
         needed -= applied
         newly_applied.append({"certificate_id": certificate.certificate_id, "tonnes": str(applied)})
 
+    # BR-07: only after the usable Category II certificates are exhausted.
+    cross_limit = (target * Decimal("0.10")).quantize(Decimal("0.001"), rounding=ROUND_DOWN)
+    if category == "II" and needed > 0 and state["cross_applied"] < cross_limit:
+        category_i_state = allocation_states.get((pibo.pibo_id, fy_start_year, "I"))
+        rc_first_satisfied = (category_i_state is not None
+                              and category_i_state["rc_applied"] >= category_i_state["rc_target"])
+        cross_candidates = []
+        for certificate in certificates.values():
+            generated_fy = (certificate.generation_date.year if certificate.generation_date.month >= 4
+                            else certificate.generation_date.year - 1)
+            remaining = certificate.valid_tonnes - certificate.applied_tonnes
+            if (certificate.owner_id == pibo.pibo_id
+                    and certificate.category == "I"
+                    and certificate.certificate_type == "RECYCLING"
+                    and certificate.status in ("TRANSFERRED", "APPLIED")
+                    and generated_fy == fy_start_year
+                    and certificate.last_event_date <= on_date
+                    and certificate.is_date_and_capacity_valid(on_date)
+                    and (not certificate.rc_flag or rc_first_satisfied)
+                    and remaining > 0):
+                cross_candidates.append(certificate)
+        cross_candidates.sort(key=lambda cert: (cert.expiry_date(), cert.generation_date,
+                                                 0 if cert.rc_flag else 1, cert.certificate_id))
+        for certificate in cross_candidates:
+            allowance = cross_limit - state["cross_applied"]
+            if needed <= 0 or allowance <= 0:
+                break
+            available = certificate.valid_tonnes - certificate.applied_tonnes
+            applied = min(available, needed, allowance)
+            certificate.applied_tonnes += applied
+            certificate.status = "APPLIED"
+            certificate.last_event_date = on_date
+            state["total_applied"] += applied
+            state["cross_applied"] += applied
+            needed -= applied
+            newly_applied.append({"certificate_id": certificate.certificate_id,
+                                  "tonnes": str(applied), "source_category": "I"})
+
     state["last_date"] = on_date
     allocation_states[key] = state
     result = {"pibo_id": pibo.pibo_id, "fy_start_year": fy_start_year, "category": category,
@@ -185,4 +237,7 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
     if category == "III":
         result["eol_limit"] = str(eol_limit)
         result["eol_applied"] = str(state["eol_applied"])
+    else:
+        result["cross_category_limit"] = str(cross_limit)
+        result["cross_category_applied"] = str(state["cross_applied"])
     return result
