@@ -8,4 +8,4 @@ In the example, each category has a 30-tonne target and no applied certificates.
 
 The summary reflects the information recorded at the time the command is run, including any later recorded payment or eligible back-fulfilment. The original shortfall remains distinct from the remaining shortfall. Earlier command results are snapshots and do not change when later events are processed.
 
-This is not a complete compliance statement: it covers only Category II and III recycling, not Category I, recycled content, Category IV composting, full refunds, rule IDs or surplus carry-forward. It does not infer data for unclosed categories or calculate a company-wide total. All records exist only during the current command-file run.
+This is not a complete compliance statement: it covers only Category II and III recycling, not Category I, recycled content, Category IV composting, full refunds, complete rule IDs or surplus carry-forward. Its rule trace is partial; see `recycling_rule_trace.md`. It does not infer data for unclosed categories or calculate a company-wide total. All records exist only during the current command-file run.

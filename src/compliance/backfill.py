@@ -86,5 +86,7 @@ def backfill_recycling(history, year, on_date, certificates, allocation_states):
     record["remaining_shortfall"] = Decimal("0")
     record["refund_due_unrounded"] = refund
     record["refunds_status"] = "PROVISIONAL_FULL_ONLY"
+    record["rule_evaluations"].append({"rule_id": "BR-11", "event": "FULL_BACKFILL_REFUND",
+                                       "outcome": "CALCULATED", "on_date": on_date.isoformat()})
     state["last_date"] = on_date
     return history.get_report(year)

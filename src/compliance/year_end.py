@@ -103,6 +103,11 @@ class RecyclingYearHistory:
         ec_payable = Decimal("0") if deferred else calculate_environmental_compensation(
             shortfall, self.category, previous["had_shortfall"], earlier["had_shortfall"]
         )
+        rule_evaluations = [{"rule_id": "BR-09", "event": "DEFERRAL_CHECK",
+                             "outcome": deferral_status, "on_date": on_date.isoformat()}]
+        if not deferred:
+            rule_evaluations.append({"rule_id": "BR-10", "event": "EC_CALCULATION",
+                                     "outcome": "CALCULATED", "on_date": on_date.isoformat()})
         record = {"pibo_id": self.pibo_id, "fy_start_year": fy_start_year,
                   "category": self.category, "target": target, "applied": applied,
                   "shortfall": shortfall, "deferred": deferred, "deferral_status": deferral_status,
@@ -115,7 +120,8 @@ class RecyclingYearHistory:
                   "ec_paid": Decimal("0"), "payments": [],
                   "backfilled_tonnes": Decimal("0"), "remaining_shortfall": shortfall,
                   "backfill_applications": [], "refund_due_unrounded": None,
-                  "refunds_status": "NOT_IMPLEMENTED", "rule_ids_status": "NOT_IMPLEMENTED",
+                  "refunds_status": "NOT_IMPLEMENTED", "rule_ids_status": "PARTIAL",
+                  "rule_evaluations": rule_evaluations,
                   "carry_forward_surplus_status": "NOT_IMPLEMENTED"}
         self.records[fy_start_year] = record
         state["closed"] = True
@@ -128,4 +134,4 @@ class RecyclingYearHistory:
             raise ValueError("No closed recycling year exists for this FY")
         record = self.records[fy_start_year]
         return {**record, **{name: [dict(entry) for entry in record[name]]
-                             for name in ("applications", "payments", "backfill_applications")}}
+                             for name in ("applications", "payments", "backfill_applications", "rule_evaluations")}}

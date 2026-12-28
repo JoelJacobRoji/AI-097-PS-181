@@ -131,7 +131,7 @@ class RecyclingYearEndTests(unittest.TestCase):
         self.assertEqual(results[-2]["applications"][0]["tonnes"], "38.000")
         self.assertEqual(results[-1]["applications"][0]["certificate_id"], "C2")
         self.assertEqual(results[-1]["report_status"], "PROVISIONAL")
-        self.assertEqual(results[-1]["rule_ids_status"], "NOT_IMPLEMENTED")
+        self.assertEqual(results[-1]["rule_ids_status"], "PARTIAL")
 
 
 if __name__ == "__main__":

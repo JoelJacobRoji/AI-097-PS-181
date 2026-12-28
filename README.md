@@ -94,7 +94,7 @@ To see the provisional Category II recycling year-end and deferral example:
 python -m src.main examples/recycling_year_end.jsonl
 ```
 
-The flow requires explicit prior-year history and outputs EC payable, not proof of payment. After closing, it can retrieve a provisional recycling-only report with applied certificate IDs and amounts in order. Fired rule IDs, surplus carry-forward and a complete compliance statement are not yet implemented. Its rolling deferral window and limitations are described in `docs/recycling_year_end.md`.
+The flow requires explicit prior-year history and outputs EC payable, not proof of payment. After closing, it can retrieve a provisional recycling-only report with applied certificate IDs and amounts in order. It records a partial trace of year-end deferral, EC and supported back-fulfilment rule evaluations; the complete rule-ID report, surplus carry-forward and a complete compliance statement are not yet implemented. See `docs/recycling_rule_trace.md` and `docs/recycling_year_end.md` for details and limitations.
 
 For limited Category II and III payment and full back-fulfilment examples, run:
 
@@ -129,4 +129,4 @@ python -m unittest discover -s tests -v
 
 ## Current limits
 
-Records live only for the duration of a command-file run. Allocation beyond the limited Category I, II and III slices, certificate revocation, partial transfers, Category I/IV year-end processing, deferred shortfall fulfilment, broader refund scenarios, rule-ID reporting and final compliance statements are not yet connected. Several rule interpretations, FY numbering, rounding details and the official input/output format remain pending clarification. See the notes in `docs/`.
+Records live only for the duration of a command-file run. Allocation beyond the limited Category I, II and III slices, certificate revocation, partial transfers, Category I/IV year-end processing, deferred shortfall fulfilment, broader refund scenarios, complete rule-ID reporting and final compliance statements are not yet connected. Several rule interpretations, FY numbering, rounding details and the official input/output format remain pending clarification. See the notes in `docs/`.
