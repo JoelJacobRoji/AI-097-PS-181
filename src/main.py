@@ -105,6 +105,27 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
         pibos[pibo.pibo_id] = pibo
         return {"status": "registered", "pibo_id": pibo.pibo_id}
 
+    if action == "GET_RECYCLING_SUMMARY":
+        pibo_id = command["pibo_id"]
+        year = command["fy_start_year"]
+        if not isinstance(pibo_id, str) or pibo_id not in pibos:
+            raise ValueError("PIBO is not registered")
+        if type(year) is not int or not 3 <= year <= 9998:
+            raise ValueError("FY start must be a supported year")
+        categories = {}
+        for category in ("II", "III"):
+            history = year_histories.get((pibo_id, category))
+            if history is None or year not in history.records:
+                categories[category] = {"status": "NO_CLOSED_REPORT"}
+            else:
+                report = history.get_report(year)
+                categories[category] = {"status": "CLOSED", "report": {
+                    name: str(value) if isinstance(value, Decimal) else value
+                    for name, value in report.items()}}
+        return {"pibo_id": pibo_id, "fy_start_year": year,
+                "report_status": "PROVISIONAL", "scope": "CATEGORY_II_AND_III_RECYCLING_ONLY",
+                "categories": categories}
+
     if action in ("INITIALIZE_RECYCLING_HISTORY", "CLOSE_RECYCLING_YEAR", "GET_RECYCLING_YEAR_REPORT",
                   "RECORD_EC_PAYMENT", "BACKFILL_RECYCLING_SHORTFALL"):
         pibo_id = command["pibo_id"]

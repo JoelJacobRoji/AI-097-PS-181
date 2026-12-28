@@ -105,6 +105,14 @@ python -m src.main examples/certificate_balance.jsonl
 
 An unused balance does not by itself establish eligibility. See `docs/certificate_balance.md` for the meaning of each field and the provisional expiry behaviour.
 
+To view closed Category II and III recycling reports together for one PIBO and year, run:
+
+```text
+python -m src.main examples/recycling_summary.jsonl
+```
+
+The summary identifies missing closed reports and is not a complete compliance statement. See `docs/recycling_summary.md` for its scope.
+
 Run the tests with:
 
 ```text
