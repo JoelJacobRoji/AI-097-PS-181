@@ -112,16 +112,20 @@ class RecyclingYearHistory:
                   "eol_applied": state["eol_applied"],
                   "cross_category_applied": state["cross_applied"],
                   "applications": applications, "report_status": "PROVISIONAL",
+                  "ec_paid": Decimal("0"), "payments": [],
+                  "backfilled_tonnes": Decimal("0"), "remaining_shortfall": shortfall,
+                  "backfill_applications": [], "refund_due_unrounded": None,
                   "refunds_status": "NOT_IMPLEMENTED", "rule_ids_status": "NOT_IMPLEMENTED",
                   "carry_forward_surplus_status": "NOT_IMPLEMENTED"}
         self.records[fy_start_year] = record
         state["closed"] = True
         state["last_date"] = on_date
-        return record
+        return self.get_report(fy_start_year)
 
     def get_report(self, fy_start_year):
         """Return a copy of a closed year's provisional recycling report."""
         if type(fy_start_year) is not int or fy_start_year not in self.records:
             raise ValueError("No closed recycling year exists for this FY")
         record = self.records[fy_start_year]
-        return {**record, "applications": [dict(entry) for entry in record["applications"]]}
+        return {**record, **{name: [dict(entry) for entry in record[name]]
+                             for name in ("applications", "payments", "backfill_applications")}}

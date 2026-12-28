@@ -1,0 +1,72 @@
+"""Exercise payment, full back-fulfilment and shared certificate balances."""
+
+import json
+import unittest
+from pathlib import Path
+
+from src.main import run_commands
+
+
+class BackfillFlowTests(unittest.TestCase):
+    def setUp(self):
+        path = Path(__file__).resolve().parents[1] / "examples" / "recycling_backfill.jsonl"
+        self.commands = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+    def run_flow(self, commands):
+        return run_commands([json.dumps(command) for command in commands])
+
+    def test_full_backfill_does_not_reuse_tonnes(self):
+        results = self.run_flow(self.commands)
+        self.assertFalse(any("error" in result for result in results), results)
+        report, current = results[15], results[16]
+        self.assertEqual(report["ec_paid"], "75000")
+        self.assertEqual(report["backfilled_tonnes"], "10.000")
+        self.assertEqual(report["refund_due_unrounded"], "56250.00")
+        self.assertEqual(report["backfill_applications"][0]["certificate_id"], "C2")
+        self.assertEqual(results[10]["payments"], [])
+        self.assertEqual(results[10]["backfill_applications"], [])
+        self.assertEqual(current["total_applied"], "0.000")
+        self.assertEqual(results[-1]["applications"][0]["certificate_id"], "C1")
+
+    def test_full_payment_required_and_failed_attempt_does_not_consume(self):
+        self.commands[11]["amount"] = "30000"
+        results = self.run_flow(self.commands)
+        self.assertIn("Full EC payment", results[15]["error"])
+        self.assertEqual(results[16]["total_applied"], "10.000")
+        self.assertEqual(results[-1]["remaining_shortfall"], "10.000")
+
+    def test_partial_payments_and_overpayment(self):
+        self.commands[11]["amount"] = "30000"
+        extra = dict(self.commands[11], amount="50000")
+        final_payment = dict(self.commands[11], amount="45000")
+        self.commands[12:12] = [extra, final_payment]
+        results = self.run_flow(self.commands)
+        self.assertIn("exceed", results[12]["error"])
+        self.assertEqual(results[13]["ec_paid"], "75000")
+        self.assertEqual(results[17]["refund_due_unrounded"], "56250.00")
+
+    def test_insufficient_tonnes_rejected_without_consumption(self):
+        self.commands[12]["tonnes"] = "9"
+        results = self.run_flow(self.commands)
+        self.assertIn("Insufficient", results[15]["error"])
+        self.assertEqual(results[16]["total_applied"], "9.000")
+
+    def test_duplicate_and_backdated_events_rejected(self):
+        self.commands.insert(16, dict(self.commands[15]))
+        self.commands.insert(17, dict(self.commands[11], on_date="2027-04-03", amount="1"))
+        results = self.run_flow(self.commands)
+        self.assertIn("no remaining", results[16]["error"])
+        self.assertIn("date order", results[17]["error"])
+
+    def test_anniversary_rejected_before_any_application(self):
+        for index in (12, 13, 14):
+            self.commands[index]["generation_date" if index == 12 else "on_date"] = "2028-03-31"
+        self.commands[15]["on_date"] = "2028-03-31"
+        results = self.run_flow(self.commands[:16] + [self.commands[-1]])
+        self.assertIn("anniversary", results[15]["error"])
+        self.assertEqual(results[16]["backfill_applications"], [])
+        self.assertEqual(results[16]["remaining_shortfall"], "10.000")
+
+
+if __name__ == "__main__":
+    unittest.main()

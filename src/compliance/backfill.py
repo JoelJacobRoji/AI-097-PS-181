@@ -1,0 +1,90 @@
+"""Limited, provisional payment and full Category II back-fulfilment."""
+
+from datetime import date
+from decimal import Decimal, InvalidOperation
+
+from src.compliance.refunds import calculate_full_shortfall_refund
+
+
+def _check_event(history, year, on_date, allocation_states):
+    if type(year) is not int or year not in history.records:
+        raise ValueError("No closed recycling year exists for this FY")
+    if type(on_date) is not date or on_date < date(year + 1, 3, 31):
+        raise ValueError("Event date must be on or after the year-end close")
+    if any(pibo_id == history.pibo_id and state["last_date"] > on_date
+           for (pibo_id, _, _), state in allocation_states.items()):
+        raise ValueError("PIBO events must be processed in date order")
+    return history.records[year], allocation_states[(history.pibo_id, year, history.category)]
+
+
+def record_ec_payment(history, year, on_date, amount, allocation_states):
+    """Record a simulated payment, up to the closed year's EC payable."""
+    record, state = _check_event(history, year, on_date, allocation_states)
+    if not isinstance(amount, (str, Decimal)):
+        raise ValueError("Payment must be a decimal string or Decimal")
+    try:
+        payment = Decimal(amount)
+    except InvalidOperation as exc:
+        raise ValueError("Payment must be a valid decimal number") from exc
+    if not payment.is_finite() or payment <= 0:
+        raise ValueError("Payment must be finite and positive")
+    if payment + record["ec_paid"] > record["ec_payable"]:
+        raise ValueError("Payment cannot exceed EC payable")
+    record["ec_paid"] += payment
+    record["payments"].append({"amount": str(payment), "paid_on": on_date.isoformat()})
+    state["last_date"] = on_date
+    return history.get_report(year)
+
+
+def backfill_category_ii(history, year, on_date, certificates, allocation_states):
+    """Fully settle a paid Category II shortfall with current-FY certificates.
+
+    All eligibility checks and refund calculation happen before any tonnes
+    are changed. Partial fulfilment and prior-FY certificates are unsupported.
+    """
+    record, state = _check_event(history, year, on_date, allocation_states)
+    if history.category != "II":
+        raise ValueError("Back-fulfilment currently supports Category II only")
+    if record["remaining_shortfall"] <= 0:
+        raise ValueError("There is no remaining shortfall to back-fulfil")
+    if record["ec_payable"] <= 0 or record["ec_paid"] != record["ec_payable"]:
+        raise ValueError("Full EC payment must be recorded before back-fulfilment")
+    fy_end = date(year + 1, 3, 31)
+    refund = calculate_full_shortfall_refund(record["ec_paid"], fy_end, on_date)
+    current_fy = on_date.year if on_date.month >= 4 else on_date.year - 1
+    candidates = []
+    for cert in certificates.values():
+        generated_fy = cert.generation_date.year if cert.generation_date.month >= 4 else cert.generation_date.year - 1
+        if (cert.owner_id == history.pibo_id and cert.category == "II"
+                and cert.certificate_type == "RECYCLING" and cert.status in ("TRANSFERRED", "APPLIED")
+                and cert.generation_date > fy_end and generated_fy == current_fy
+                and cert.last_event_date <= on_date and cert.is_date_and_capacity_valid(on_date)
+                and cert.valid_tonnes > cert.applied_tonnes):
+            candidates.append(cert)
+    candidates.sort(key=lambda cert: (cert.expiry_date(), cert.generation_date,
+                                      0 if cert.rc_flag else 1, cert.certificate_id))
+    needed = record["remaining_shortfall"]
+    plan = []
+    for cert in candidates:
+        amount = min(needed, cert.valid_tonnes - cert.applied_tonnes)
+        if amount > 0:
+            plan.append((cert, amount))
+            needed -= amount
+        if needed == 0:
+            break
+    if needed > 0:
+        raise ValueError("Insufficient eligible certificates for full back-fulfilment")
+
+    for cert, amount in plan:
+        cert.applied_tonnes += amount
+        cert.status = "APPLIED"
+        cert.last_event_date = on_date
+        record["backfill_applications"].append({"certificate_id": cert.certificate_id,
+            "source_category": cert.category, "certificate_type": cert.certificate_type,
+            "rc_flag": cert.rc_flag, "tonnes": str(amount), "applied_on": on_date.isoformat()})
+    record["backfilled_tonnes"] = record["remaining_shortfall"]
+    record["remaining_shortfall"] = Decimal("0")
+    record["refund_due_unrounded"] = refund
+    record["refunds_status"] = "PROVISIONAL_FULL_ONLY"
+    state["last_date"] = on_date
+    return history.get_report(year)
