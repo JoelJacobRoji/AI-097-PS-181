@@ -8,7 +8,7 @@ from decimal import Decimal
 from src.certificates.allocation import allocate_category_i, allocate_category_ii, allocate_category_iii
 from src.certificates.processor import Processor
 from src.certificates.trading import transfer_certificate
-from src.compliance.backfill import backfill_category_ii, record_ec_payment
+from src.compliance.backfill import backfill_recycling, record_ec_payment
 from src.compliance.obligations import calculate_category_obligations
 from src.compliance.pibo import Pibo
 from src.compliance.shortfalls import calculate_recycling_shortfall
@@ -128,8 +128,8 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
             result = record_ec_payment(history, command["fy_start_year"], on_date,
                                        command["amount"], allocation_states)
         elif action == "BACKFILL_RECYCLING_SHORTFALL":
-            result = backfill_category_ii(history, command["fy_start_year"], on_date,
-                                          certificates, allocation_states)
+            result = backfill_recycling(history, command["fy_start_year"], on_date,
+                                        certificates, allocation_states)
         else:
             result = history.close_year(pibos[pibo_id], command["fy_start_year"], on_date,
                                         command["request_deferral"], allocation_states)

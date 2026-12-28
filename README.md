@@ -88,10 +88,11 @@ python -m src.main examples/recycling_year_end.jsonl
 
 The flow requires explicit prior-year history and outputs EC payable, not proof of payment. After closing, it can retrieve a provisional recycling-only report with applied certificate IDs and amounts in order. Fired rule IDs, surplus carry-forward and a complete compliance statement are not yet implemented. Its rolling deferral window and limitations are described in `docs/recycling_year_end.md`.
 
-For the limited Category II payment and full back-fulfilment example, run:
+For limited Category II and III payment and full back-fulfilment examples, run:
 
 ```text
 python -m src.main examples/recycling_backfill.jsonl
+python -m src.main examples/category_iii_backfill.jsonl
 ```
 
 This records simulated EC payment and calculates an unrounded refund due after a full eligible back-fulfilment. It does not transfer money. The restrictions and unresolved questions are described in `docs/recycling_backfill.md`.

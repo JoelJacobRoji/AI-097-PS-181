@@ -15,6 +15,14 @@ class BackfillFlowTests(unittest.TestCase):
     def run_flow(self, commands):
         return run_commands([json.dumps(command) for command in commands])
 
+    def use_category_iii(self):
+        for command in self.commands:
+            if command.get("category") == "II":
+                command["category"] = "III"
+            if command["command"] == "ALLOCATE_CATEGORY_II":
+                command["command"] = "ALLOCATE_CATEGORY_III"
+        self.commands[11]["amount"] = "100000"
+
     def test_full_backfill_does_not_reuse_tonnes(self):
         results = self.run_flow(self.commands)
         self.assertFalse(any("error" in result for result in results), results)
@@ -66,6 +74,31 @@ class BackfillFlowTests(unittest.TestCase):
         self.assertIn("anniversary", results[15]["error"])
         self.assertEqual(results[16]["backfill_applications"], [])
         self.assertEqual(results[16]["remaining_shortfall"], "10.000")
+
+    def test_category_iii_backfill_and_current_year_share_balances(self):
+        path = Path(__file__).resolve().parents[1] / "examples" / "category_iii_backfill.jsonl"
+        self.commands = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        results = self.run_flow(self.commands)
+        self.assertFalse(any("error" in result for result in results), results)
+        self.assertEqual(results[10]["shortfall"], "10.000")
+        self.assertEqual(results[10]["ec_payable"], "100000")
+        self.assertEqual(results[15]["refund_due_unrounded"], "75000.00")
+        self.assertEqual(results[15]["backfill_applications"][0]["source_category"], "III")
+        self.assertEqual(results[16]["total_applied"], "0.000")
+
+    def test_category_iii_does_not_use_eol_or_other_category_for_backfill(self):
+        for category, cert_type in (("III", "EOL"), ("II", "RECYCLING")):
+            with self.subTest(category=category, cert_type=cert_type):
+                self.setUp()
+                self.use_category_iii()
+                self.commands[12]["category"] = category
+                self.commands[12]["type"] = cert_type
+                results = self.run_flow(self.commands)
+                self.assertIn("Insufficient", results[15]["error"])
+                self.assertEqual(results[-1]["backfill_applications"], [])
+                self.assertEqual(results[-1]["remaining_shortfall"], "10.000")
+                if cert_type == "EOL":
+                    self.assertEqual(results[16]["eol_applied"], "10.000")
 
 
 if __name__ == "__main__":

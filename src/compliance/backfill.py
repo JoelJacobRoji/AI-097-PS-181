@@ -1,4 +1,4 @@
-"""Limited, provisional payment and full Category II back-fulfilment."""
+"""Limited, provisional payment and full recycling back-fulfilment."""
 
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -36,15 +36,15 @@ def record_ec_payment(history, year, on_date, amount, allocation_states):
     return history.get_report(year)
 
 
-def backfill_category_ii(history, year, on_date, certificates, allocation_states):
-    """Fully settle a paid Category II shortfall with current-FY certificates.
+def backfill_recycling(history, year, on_date, certificates, allocation_states):
+    """Fully settle a paid Category II or III shortfall with recycling certificates.
 
     All eligibility checks and refund calculation happen before any tonnes
     are changed. Partial fulfilment and prior-FY certificates are unsupported.
     """
     record, state = _check_event(history, year, on_date, allocation_states)
-    if history.category != "II":
-        raise ValueError("Back-fulfilment currently supports Category II only")
+    if history.category not in ("II", "III"):
+        raise ValueError("Back-fulfilment currently supports categories II and III only")
     if record["remaining_shortfall"] <= 0:
         raise ValueError("There is no remaining shortfall to back-fulfil")
     if record["ec_payable"] <= 0 or record["ec_paid"] != record["ec_payable"]:
@@ -55,7 +55,7 @@ def backfill_category_ii(history, year, on_date, certificates, allocation_states
     candidates = []
     for cert in certificates.values():
         generated_fy = cert.generation_date.year if cert.generation_date.month >= 4 else cert.generation_date.year - 1
-        if (cert.owner_id == history.pibo_id and cert.category == "II"
+        if (cert.owner_id == history.pibo_id and cert.category == history.category
                 and cert.certificate_type == "RECYCLING" and cert.status in ("TRANSFERRED", "APPLIED")
                 and cert.generation_date > fy_end and generated_fy == current_fy
                 and cert.last_event_date <= on_date and cert.is_date_and_capacity_valid(on_date)
