@@ -23,6 +23,11 @@ class RecyclingYearEndTests(unittest.TestCase):
         result = allocate_category_ii(self.pibo, {}, year, fy_number, date(year, 5, 1), self.states)
         state = self.states[("P1", year, "II")]
         state["total_applied"] = Decimal(applied)
+        if Decimal(applied) > 0:
+            state["applications"] = [{"certificate_id": "TEST", "source_category": "II",
+                                     "certificate_type": "RECYCLING", "rc_flag": False,
+                                     "purpose": "RECYCLING", "tonnes": applied,
+                                     "carried_forward": False, "applied_on": date(year, 5, 1).isoformat()}]
         return result
 
     def close(self, year, request=True):
@@ -95,6 +100,24 @@ class RecyclingYearEndTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.close(2026)
 
+    def test_report_is_a_snapshot_and_retrieval_returns_a_copy(self):
+        self.prepare(2026, 2, "38.000")
+        self.close(2026)
+        report = self.history.get_report(2026)
+        self.assertEqual(report["applications"][0]["tonnes"], "38.000")
+        report["applications"][0]["tonnes"] = "0.000"
+        self.states[("P1", 2026, "II")]["applications"][0]["tonnes"] = "1.000"
+        self.assertEqual(self.history.get_report(2026)["applications"][0]["tonnes"], "38.000")
+        with self.assertRaises(ValueError):
+            self.history.get_report(2027)
+
+    def test_close_rejects_application_log_that_does_not_match_total(self):
+        self.prepare(2026, 2, "38.000")
+        self.states[("P1", 2026, "II")]["applications"] = []
+        with self.assertRaises(ValueError):
+            self.close(2026)
+        self.assertFalse(self.states[("P1", 2026, "II")].get("closed", False))
+
     def test_example_command_file(self):
         root = Path(__file__).resolve().parent.parent
         completed = subprocess.run([sys.executable, "-m", "src.main", "examples/recycling_year_end.jsonl"],
@@ -104,6 +127,11 @@ class RecyclingYearEndTests(unittest.TestCase):
         self.assertEqual(results[10]["ec_payable"], "0")
         self.assertEqual(results[-1]["deferral_status"], "ALREADY_USED_IN_WINDOW")
         self.assertEqual(results[-1]["ec_payable"], "22500")
+        self.assertEqual(results[-2]["applications"][0]["certificate_id"], "C1")
+        self.assertEqual(results[-2]["applications"][0]["tonnes"], "38.000")
+        self.assertEqual(results[-1]["applications"][0]["certificate_id"], "C2")
+        self.assertEqual(results[-1]["report_status"], "PROVISIONAL")
+        self.assertEqual(results[-1]["rule_ids_status"], "NOT_IMPLEMENTED")
 
 
 if __name__ == "__main__":

@@ -14,3 +14,5 @@
 {"command":"TRANSFER_CERTIFICATE","certificate_id":"C2","buyer_id":"P1","on_date":"2027-05-03","trade_value":"48000"}
 {"command":"ALLOCATE_CATEGORY_II","pibo_id":"P1","fy_start_year":2027,"fy_number":3,"on_date":"2027-05-04"}
 {"command":"CLOSE_RECYCLING_YEAR","pibo_id":"P1","category":"II","fy_start_year":2027,"on_date":"2028-03-31","request_deferral":true}
+{"command":"GET_RECYCLING_YEAR_REPORT","pibo_id":"P1","category":"II","fy_start_year":2026}
+{"command":"GET_RECYCLING_YEAR_REPORT","pibo_id":"P1","category":"II","fy_start_year":2027}

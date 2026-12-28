@@ -86,7 +86,7 @@ To see the provisional Category II recycling year-end and deferral example:
 python -m src.main examples/recycling_year_end.jsonl
 ```
 
-The flow requires explicit prior-year history and outputs EC payable, not proof of payment. Its rolling deferral window and limitations are described in `docs/recycling_year_end.md`.
+The flow requires explicit prior-year history and outputs EC payable, not proof of payment. After closing, it can retrieve a provisional recycling-only report with applied certificate IDs and amounts in order. Refunds, fired rule IDs, surplus carry-forward and a complete compliance statement are not yet implemented. Its rolling deferral window and limitations are described in `docs/recycling_year_end.md`.
 
 Run the tests with:
 

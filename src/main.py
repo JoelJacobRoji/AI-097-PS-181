@@ -93,7 +93,7 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
         pibos[pibo.pibo_id] = pibo
         return {"status": "registered", "pibo_id": pibo.pibo_id}
 
-    if action in ("INITIALIZE_RECYCLING_HISTORY", "CLOSE_RECYCLING_YEAR"):
+    if action in ("INITIALIZE_RECYCLING_HISTORY", "CLOSE_RECYCLING_YEAR", "GET_RECYCLING_YEAR_REPORT"):
         pibo_id = command["pibo_id"]
         category = command["category"]
         if not isinstance(pibo_id, str) or pibo_id not in pibos:
@@ -113,6 +113,10 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
             return {"status": "history_initialized", "pibo_id": pibo_id, "category": category}
         if key not in year_histories:
             raise ValueError("Initialize prior recycling history before closing")
+        if action == "GET_RECYCLING_YEAR_REPORT":
+            result = year_histories[key].get_report(command["fy_start_year"])
+            return {name: str(value) if isinstance(value, Decimal) else value
+                    for name, value in result.items()}
         try:
             on_date = date.fromisoformat(command["on_date"])
         except (ValueError, TypeError) as exc:

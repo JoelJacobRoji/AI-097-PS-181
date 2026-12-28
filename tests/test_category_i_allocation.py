@@ -48,6 +48,10 @@ class CategoryIAllocationTests(unittest.TestCase):
             {"certificate_id": "P1", "purpose": "RECYCLING", "tonnes": "30.000"},
         ])
         self.assertEqual(self.allocate(date(2026, 6, 2))["newly_applied"], [])
+        recorded = self.states[("P1", 2026, "I")]["applications"]
+        self.assertEqual([(entry["certificate_id"], entry["purpose"], entry["tonnes"]) for entry in recorded],
+                         [("RC1", "RC", "30.000"), ("RC1", "RECYCLING", "10.000"),
+                          ("P1", "RECYCLING", "30.000")])
 
     def test_plain_cannot_satisfy_rc_even_if_recycling_is_fulfilled(self):
         self.certificate("RC1", "20", date(2026, 4, 1), rc=True)

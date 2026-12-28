@@ -73,6 +73,9 @@ class RecyclingYearHistory:
         target = state["target"]
         applied = state["total_applied"]
         shortfall = target - applied
+        applications = [dict(application) for application in state["applications"]]
+        if sum((Decimal(entry["tonnes"]) for entry in applications), Decimal("0")) != applied:
+            raise ValueError("Applied certificate records do not match the allocation total")
 
         def history_for(year):
             if year in self.records:
@@ -104,8 +107,21 @@ class RecyclingYearHistory:
                   "category": self.category, "target": target, "applied": applied,
                   "shortfall": shortfall, "deferred": deferred, "deferral_status": deferral_status,
                   "previous_shortfall": previous["had_shortfall"],
-                  "earlier_shortfall": earlier["had_shortfall"], "ec_payable": ec_payable}
+                  "earlier_shortfall": earlier["had_shortfall"], "ec_payable": ec_payable,
+                  "carry_forward_applied": state["carried_applied"],
+                  "eol_applied": state["eol_applied"],
+                  "cross_category_applied": state["cross_applied"],
+                  "applications": applications, "report_status": "PROVISIONAL",
+                  "refunds_status": "NOT_IMPLEMENTED", "rule_ids_status": "NOT_IMPLEMENTED",
+                  "carry_forward_surplus_status": "NOT_IMPLEMENTED"}
         self.records[fy_start_year] = record
         state["closed"] = True
         state["last_date"] = on_date
         return record
+
+    def get_report(self, fy_start_year):
+        """Return a copy of a closed year's provisional recycling report."""
+        if type(fy_start_year) is not int or fy_start_year not in self.records:
+            raise ValueError("No closed recycling year exists for this FY")
+        record = self.records[fy_start_year]
+        return {**record, "applications": [dict(entry) for entry in record["applications"]]}

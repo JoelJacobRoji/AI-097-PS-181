@@ -6,6 +6,20 @@ from decimal import Decimal, ROUND_DOWN
 from src.compliance.obligations import calculate_category_obligations
 
 
+def _record_application(state, certificate, amount, purpose, carried, on_date):
+    """Keep an ordered record of each amount actually applied."""
+    state["applications"].append({
+        "certificate_id": certificate.certificate_id,
+        "source_category": certificate.category,
+        "certificate_type": certificate.certificate_type,
+        "rc_flag": certificate.rc_flag,
+        "purpose": purpose,
+        "tonnes": str(amount),
+        "carried_forward": carried,
+        "applied_on": on_date.isoformat(),
+    })
+
+
 def _check_other_allocations(pibo_id, fy_start_year, fy_number, on_date, allocation_states):
     """Avoid applying the same PIBO's certificates backwards through time."""
     for (other_pibo, other_fy, _), state in allocation_states.items():
@@ -40,7 +54,7 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
         state = {"rc_target": rc_target, "recycling_target": recycling_target,
                  "fy_number": fy_number, "rc_applied": Decimal("0.000"),
                  "recycling_applied": Decimal("0.000"), "carried_applied": Decimal("0.000"),
-                 "last_date": on_date}
+                 "last_date": on_date, "applications": []}
     else:
         if (state["fy_number"] != fy_number or state["rc_target"] != rc_target
                 or state["recycling_target"] != recycling_target):
@@ -85,6 +99,7 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
         state[purpose + "_applied"] += amount
         if is_carried(certificate):
             state["carried_applied"] += amount
+        _record_application(state, certificate, amount, purpose.upper(), is_carried(certificate), on_date)
         newly_applied.append({"certificate_id": certificate.certificate_id,
                               "purpose": purpose.upper(), "tonnes": str(amount)})
 
@@ -158,7 +173,7 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
                  "total_applied": Decimal("0.000"), "eol_applied": Decimal("0.000"),
                  "carried_applied": Decimal("0.000"),
                  "cross_applied": Decimal("0.000"),
-                 "last_date": on_date}
+                 "last_date": on_date, "applications": []}
     else:
         if state.get("closed", False):
             raise ValueError("This recycling year is already closed")
@@ -216,6 +231,7 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
             state["carried_applied"] += applied
         if certificate.certificate_type == "EOL":
             state["eol_applied"] += applied
+        _record_application(state, certificate, applied, "RECYCLING", carried, on_date)
         needed -= applied
         newly_applied.append({"certificate_id": certificate.certificate_id, "tonnes": str(applied)})
 
@@ -265,6 +281,7 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
             state["cross_applied"] += applied
             if carried:
                 state["carried_applied"] += applied
+            _record_application(state, certificate, applied, "RECYCLING", carried, on_date)
             needed -= applied
             newly_applied.append({"certificate_id": certificate.certificate_id,
                                   "tonnes": str(applied), "source_category": "I"})
