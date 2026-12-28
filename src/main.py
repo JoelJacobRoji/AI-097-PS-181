@@ -9,6 +9,7 @@ from src.certificates.allocation import allocate_category_i, allocate_category_i
 from src.certificates.processor import Processor
 from src.certificates.trading import transfer_certificate
 from src.compliance.backfill import backfill_recycling, record_ec_payment
+from src.compliance.category_i_report import get_category_i_report
 from src.compliance.obligations import calculate_category_obligations
 from src.compliance.pibo import Pibo
 from src.compliance.shortfalls import calculate_recycling_shortfall
@@ -125,6 +126,12 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
         return {"pibo_id": pibo_id, "fy_start_year": year,
                 "report_status": "PROVISIONAL", "scope": "CATEGORY_II_AND_III_RECYCLING_ONLY",
                 "categories": categories}
+
+    if action == "GET_CATEGORY_I_ALLOCATION_REPORT":
+        pibo_id = command["pibo_id"]
+        if not isinstance(pibo_id, str) or pibo_id not in pibos:
+            raise ValueError("PIBO is not registered")
+        return get_category_i_report(pibo_id, command["fy_start_year"], allocation_states)
 
     if action in ("INITIALIZE_RECYCLING_HISTORY", "CLOSE_RECYCLING_YEAR", "GET_RECYCLING_YEAR_REPORT",
                   "RECORD_EC_PAYMENT", "BACKFILL_RECYCLING_SHORTFALL"):

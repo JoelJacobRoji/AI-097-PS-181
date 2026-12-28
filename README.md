@@ -74,6 +74,14 @@ python -m src.main examples/category_i_allocation.jsonl
 
 It reports RC and recycling shortfalls separately, with the applied certificate IDs and quantities. See `docs/category_i_allocation.md` for scope and provisional assumptions.
 
+For a later snapshot of the existing Category I allocation, including all recorded certificate applications, run:
+
+```text
+python -m src.main examples/category_i_report.jsonl
+```
+
+This is an allocation report, not a closed-year compliance statement or an EC calculation. See `docs/category_i_report.md`.
+
 The provisional Category I carry-forward and RC-first example can be run with:
 
 ```text
