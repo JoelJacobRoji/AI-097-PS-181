@@ -84,6 +84,17 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
                     **{key: str(value) for key, value in fees.items()}}
         else:
             certificate.update_expiry(on_date)
+            return {"certificate_id": certificate_id, "status": certificate.status,
+                    "owner_id": certificate.owner_id, "category": certificate.category,
+                    "certificate_type": certificate.certificate_type,
+                    "generation_date": certificate.generation_date.isoformat(),
+                    "expiry_date": certificate.expiry_date().isoformat(),
+                    "on_date": on_date.isoformat(),
+                    "valid_tonnes": str(certificate.valid_tonnes),
+                    "invalid_tonnes": str(certificate.invalid_tonnes),
+                    "applied_tonnes": str(certificate.applied_tonnes),
+                    "unused_valid_tonnes": str(certificate.valid_tonnes - certificate.applied_tonnes),
+                    "date_and_capacity_valid": certificate.is_date_and_capacity_valid(on_date)}
         return {"certificate_id": certificate_id, "status": certificate.status,
                 "owner_id": certificate.owner_id}
 
