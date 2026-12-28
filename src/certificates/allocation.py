@@ -173,7 +173,7 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
                  "total_applied": Decimal("0.000"), "eol_applied": Decimal("0.000"),
                  "carried_applied": Decimal("0.000"),
                  "cross_applied": Decimal("0.000"),
-                 "last_date": on_date, "applications": []}
+                 "last_date": on_date, "applications": [], "rule_evaluations": []}
     else:
         if state.get("closed", False):
             raise ValueError("This recycling year is already closed")
@@ -204,9 +204,13 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
                 and remaining > 0):
             candidates.append(certificate)
 
+    trace = [{"rule_id": "BR-07", "event": "CATEGORY_FILTER", "outcome": "COMPLETED",
+              "on_date": on_date.isoformat()}]
     candidates.sort(key=lambda cert: (cert.expiry_date(), cert.generation_date,
                                       2 if cert.certificate_type == "EOL" else (0 if cert.rc_flag else 1),
                                       cert.certificate_id))
+    trace.append({"rule_id": "BR-08", "event": "ORDER_OWN_CATEGORY", "outcome": "COMPLETED",
+                  "on_date": on_date.isoformat()})
     needed = target - state["total_applied"]
     newly_applied = []
     for certificate in candidates:
@@ -218,8 +222,12 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
                         else certificate.generation_date.year - 1)
         carried = generated_fy == fy_start_year - 1
         if carried:
+            trace.append({"rule_id": "BR-09", "event": "CARRY_FORWARD_LIMIT_CHECK", "outcome": "CHECKED",
+                          "on_date": on_date.isoformat(), "certificate_id": certificate.certificate_id})
             applied = min(applied, carry_limit - state["carried_applied"])
         if certificate.certificate_type == "EOL":
+            trace.append({"rule_id": "BR-03", "event": "EOL_LIMIT_CHECK", "outcome": "CHECKED",
+                          "on_date": on_date.isoformat(), "certificate_id": certificate.certificate_id})
             applied = min(applied, eol_limit - state["eol_applied"])
         if applied <= 0:
             continue
@@ -241,6 +249,8 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
     category_ii_exhausted = all(cert.valid_tonnes == cert.applied_tonnes for cert in candidates)
     if (category == "II" and needed > 0 and category_ii_exhausted
             and state["cross_applied"] < cross_limit):
+        trace.append({"rule_id": "BR-07", "event": "CROSS_CATEGORY_SELECTION", "outcome": "COMPLETED",
+                      "on_date": on_date.isoformat()})
         category_i_state = allocation_states.get((pibo.pibo_id, fy_start_year, "I"))
         rc_first_satisfied = (category_i_state is not None
                               and category_i_state["rc_applied"] >= category_i_state["rc_target"])
@@ -261,6 +271,8 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
                 cross_candidates.append(certificate)
         cross_candidates.sort(key=lambda cert: (cert.expiry_date(), cert.generation_date,
                                                  0 if cert.rc_flag else 1, cert.certificate_id))
+        trace.append({"rule_id": "BR-08", "event": "ORDER_CROSS_CATEGORY", "outcome": "COMPLETED",
+                      "on_date": on_date.isoformat()})
         for certificate in cross_candidates:
             allowance = cross_limit - state["cross_applied"]
             if needed <= 0 or allowance <= 0:
@@ -271,6 +283,8 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
                             else certificate.generation_date.year - 1)
             carried = generated_fy == fy_start_year - 1
             if carried:
+                trace.append({"rule_id": "BR-09", "event": "CARRY_FORWARD_LIMIT_CHECK", "outcome": "CHECKED",
+                              "on_date": on_date.isoformat(), "certificate_id": certificate.certificate_id})
                 applied = min(applied, carry_limit - state["carried_applied"])
             if applied <= 0:
                 continue
@@ -286,6 +300,7 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
             newly_applied.append({"certificate_id": certificate.certificate_id,
                                   "tonnes": str(applied), "source_category": "I"})
 
+    state["rule_evaluations"].extend(trace)
     state["last_date"] = on_date
     allocation_states[key] = state
     result = {"pibo_id": pibo.pibo_id, "fy_start_year": fy_start_year, "category": category,

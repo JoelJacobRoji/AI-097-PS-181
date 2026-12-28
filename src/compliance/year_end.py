@@ -103,8 +103,9 @@ class RecyclingYearHistory:
         ec_payable = Decimal("0") if deferred else calculate_environmental_compensation(
             shortfall, self.category, previous["had_shortfall"], earlier["had_shortfall"]
         )
-        rule_evaluations = [{"rule_id": "BR-09", "event": "DEFERRAL_CHECK",
-                             "outcome": deferral_status, "on_date": on_date.isoformat()}]
+        rule_evaluations = [dict(entry) for entry in state["rule_evaluations"]]
+        rule_evaluations.append({"rule_id": "BR-09", "event": "DEFERRAL_CHECK",
+                                 "outcome": deferral_status, "on_date": on_date.isoformat()})
         if not deferred:
             rule_evaluations.append({"rule_id": "BR-10", "event": "EC_CALCULATION",
                                      "outcome": "CALCULATED", "on_date": on_date.isoformat()})

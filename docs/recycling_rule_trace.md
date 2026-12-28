@@ -2,7 +2,12 @@
 
 Run `python -m src.main examples/recycling_year_end.jsonl` to see the trace in Category II reports. The example and its JSON-lines format are provisional.
 
-Each successfully closed Category II or III recycling year contains `rule_evaluations`. Each entry gives a rule ID, event, outcome and date. The trace currently records only these successful operations:
+Each successfully closed Category II or III recycling year contains `rule_evaluations`. Each entry gives a rule ID, event, outcome and date. The trace currently records these successful operations:
+
+- `BR-07`, `CATEGORY_FILTER`: allocation performed its own-category certificate selection. `CROSS_CATEGORY_SELECTION` records a Category II attempt to select eligible Category I certificates when the existing exception conditions permit it.
+- `BR-08`, `ORDER_OWN_CATEGORY` or `ORDER_CROSS_CATEGORY`: allocation ordered the relevant candidates. Selection and ordering are recorded even when the candidate list is empty; they do not mean a certificate was applied.
+- `BR-09`, `CARRY_FORWARD_LIMIT_CHECK`: allocation checked the prior-FY carry-forward limit for a particular certificate. Its ID is included.
+- `BR-03`, `EOL_LIMIT_CHECK`: Category III allocation checked the EOL limit for a particular EOL certificate. Its ID is included.
 
 - `BR-09`, `DEFERRAL_CHECK`: the program checked the shortfall deferral conditions. The outcome explains whether deferral was granted, not requested or unavailable. The check runs even if deferral is not requested.
 - `BR-10`, `EC_CALCULATION`: the program calculated EC when the shortfall was not deferred. The calculated EC can be zero.
@@ -10,4 +15,6 @@ Each successfully closed Category II or III recycling year contains `rule_evalua
 
 For example, a granted deferral records BR-09 but does not calculate EC, so it does not record BR-10. If deferral is not granted, the successful close records both BR-09 and BR-10. A later successful full back-fulfilment adds BR-11 to the report. Failed commands do not add successful-operation entries, and reading a report does not add entries.
 
-`rule_ids_status` is `PARTIAL`: other rules, rejected operations and official error IDs are not tracked here. These entries describe what this implementation evaluated; they are not yet a complete official list of rules fired, and the official output format remains unknown. The underlying deferral, refund and certificate assumptions are described in `recycling_year_end.md` and `recycling_backfill.md`.
+An allocation can generate several entries, including repeated rule IDs: a rule can be checked for different certificates or during repeated allocation commands. The trace is a record of checks and completed selection steps, not a claim that every check led to an application. The application list separately records tonnes actually used.
+
+`rule_ids_status` is `PARTIAL`: other rules, Category I allocation, rejected operations, back-fulfilment allocation checks and official error IDs are not tracked here. These entries describe what this implementation evaluated; they are not yet a complete official list of rules fired, and the official output format remains unknown. The underlying allocation, deferral, refund and certificate assumptions are described in `category_ii_allocation.md`, `category_iii_allocation.md`, `recycling_year_end.md` and `recycling_backfill.md`.
