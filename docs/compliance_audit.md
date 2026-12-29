@@ -17,6 +17,7 @@ Reviewed against the original PS-181 assignment on 29 December 2026. This is a p
 ## Integration and evidence limits
 
 - Tests use team-created examples; passing them does not establish correctness against official data or hidden tests.
+- `mandatory_edge_review.md` maps the assignment's listed boundary cases to the current tests and records their remaining qualifications.
 - `multicategory_compliance.jsonl` and `test_multicategory_compliance.py` exercise RC-first allocation and EC across Categories I and II; `multicategory_example.md` explains the calculation. This is a limited scenario, not a complete integration audit.
 - Records exist only for one command-file run. The JSON-lines command grammar and output are provisional.
 - The company overview is incomplete; complete fired-rule reporting, official error IDs and the final year-end compliance statement remain outstanding.
