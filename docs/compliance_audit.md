@@ -34,6 +34,7 @@ These results provide evidence for the tested scenarios only. They do not valida
 - Tests use team-created examples; passing them does not establish correctness against official data or hidden tests.
 - `mandatory_edge_review.md` maps the assignment's listed boundary cases to the current tests and records their remaining qualifications.
 - `multicategory_compliance.jsonl` and `test_multicategory_compliance.py` exercise RC-first allocation and EC across Categories I and II; `multicategory_example.md` explains the calculation. This is a limited scenario, not a complete integration audit.
+- Successful allocation traces now include BR-01 and BR-02 calculations, plus the BR-04 RC target for Category I. They are still partial: standalone calculation commands, other rule events and official error IDs are not fully traced.
 - Records exist only for one command-file run. The JSON-lines command grammar and output are provisional.
 - The company overview is incomplete; complete fired-rule reporting, official error IDs and the final year-end compliance statement remain outstanding.
 - Certificate lifecycle, trading, allocation and their interactions also require full project review; this document does not certify those modules.

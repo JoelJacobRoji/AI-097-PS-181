@@ -28,7 +28,11 @@ class CategoryIRuleTraceTests(unittest.TestCase):
         self.assertFalse(any("error" in item for item in results), results)
         output = results[-1]
         self.assertEqual(output["rule_ids_status"], "PARTIAL")
-        self.assertEqual([item["rule_id"] for item in output["rule_evaluations"]], ["BR-07", "BR-08", "BR-04"])
+        self.assertEqual([item["rule_id"] for item in output["rule_evaluations"]],
+                         ["BR-01", "BR-02", "BR-04", "BR-07", "BR-08", "BR-04"])
+        self.assertEqual(output["rule_evaluations"][0]["target_base"], "100.000")
+        self.assertEqual(output["rule_evaluations"][1]["target"], "50.000")
+        self.assertEqual(output["rule_evaluations"][2]["target"], "30.000")
         self.assertEqual(output["rule_evaluations"][-1]["outcome"], "SATISFIED")
         self.assertEqual(output["rc_applied"], "30.000")
         self.assertEqual(output["recycling_applied"], "40.000")
@@ -64,8 +68,8 @@ class CategoryIRuleTraceTests(unittest.TestCase):
         results = run(commands + [repeated, invalid, report()])
         before, after = results[-4], results[-1]
         self.assertIn("date order", results[-2]["error"])
-        self.assertEqual(len(before["rule_evaluations"]), 3)
-        self.assertEqual(len(after["rule_evaluations"]), 6)
+        self.assertEqual(len(before["rule_evaluations"]), 6)
+        self.assertEqual(len(after["rule_evaluations"]), 12)
         self.assertEqual(before["applications"], after["applications"])
         self.assertFalse(any(item["on_date"] == "2026-05-03" for item in after["rule_evaluations"]))
 

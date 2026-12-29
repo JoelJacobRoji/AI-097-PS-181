@@ -55,7 +55,7 @@ class RecyclingRuleTraceTests(unittest.TestCase):
         history = RecyclingYearHistory("P1", "II", 2026, False, False, False, False)
         report = history.close_year(pibo, 2026, date(2027, 3, 31), False, states)
         report["rule_evaluations"][0]["rule_id"] = "CHANGED"
-        self.assertEqual(history.get_report(2026)["rule_evaluations"][0]["rule_id"], "BR-07")
+        self.assertEqual(history.get_report(2026)["rule_evaluations"][0]["rule_id"], "BR-01")
 
     def test_allocation_records_eol_and_carry_checks_when_encountered(self):
         for filename, category, expected_rule, certificate_id in (
@@ -74,7 +74,18 @@ class RecyclingRuleTraceTests(unittest.TestCase):
                 trace = results[-1]["rule_evaluations"]
                 self.assertTrue(any(item["rule_id"] == expected_rule and item.get("certificate_id") == certificate_id
                                     for item in trace), trace)
-                self.assertEqual([item["rule_id"] for item in trace[:2]], ["BR-07", "BR-08"])
+                self.assertEqual([item["rule_id"] for item in trace[:4]], ["BR-01", "BR-02", "BR-07", "BR-08"])
+
+    def test_year_end_copies_actual_base_and_target_trace(self):
+        results = run_commands(example("recycling_year_end.jsonl"))
+        first, second = results[-2:]
+        for report, target in ((first, "40.000"), (second, "50.000")):
+            with self.subTest(target=target):
+                entries = report["rule_evaluations"]
+                self.assertEqual(entries[0]["event"], "TARGET_BASE_CALCULATION")
+                self.assertEqual(entries[0]["target_base"], "100.000")
+                self.assertEqual(entries[1]["event"], "RECYCLING_TARGET_CALCULATION")
+                self.assertEqual(entries[1]["target"], target)
 
     def test_cross_category_and_repeated_allocation_are_traced_by_call(self):
         commands = example("cross_category.jsonl")

@@ -81,7 +81,13 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
     candidates.sort(key=lambda cert: (cert.expiry_date(), cert.generation_date,
                                       0 if cert.rc_flag else 1, cert.certificate_id))
 
-    trace = [{"rule_id": "BR-07", "event": "CATEGORY_FILTER", "outcome": "COMPLETED",
+    trace = [{"rule_id": "BR-01", "event": "TARGET_BASE_CALCULATION", "outcome": "CALCULATED",
+              "on_date": on_date.isoformat(), "target_base": str(obligations["target_base"])},
+             {"rule_id": "BR-02", "event": "RECYCLING_TARGET_CALCULATION", "outcome": "CALCULATED",
+              "on_date": on_date.isoformat(), "target": str(recycling_target)},
+             {"rule_id": "BR-04", "event": "RC_TARGET_CALCULATION", "outcome": "CALCULATED",
+              "on_date": on_date.isoformat(), "target": str(rc_target)},
+             {"rule_id": "BR-07", "event": "CATEGORY_FILTER", "outcome": "COMPLETED",
               "on_date": on_date.isoformat()},
              {"rule_id": "BR-08", "event": "ORDER_OWN_CATEGORY", "outcome": "COMPLETED",
               "on_date": on_date.isoformat()}]
@@ -222,7 +228,11 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
                 and remaining > 0):
             candidates.append(certificate)
 
-    trace = [{"rule_id": "BR-07", "event": "CATEGORY_FILTER", "outcome": "COMPLETED",
+    trace = [{"rule_id": "BR-01", "event": "TARGET_BASE_CALCULATION", "outcome": "CALCULATED",
+              "on_date": on_date.isoformat(), "target_base": str(obligations["target_base"])},
+             {"rule_id": "BR-02", "event": "RECYCLING_TARGET_CALCULATION", "outcome": "CALCULATED",
+              "on_date": on_date.isoformat(), "target": str(target)},
+             {"rule_id": "BR-07", "event": "CATEGORY_FILTER", "outcome": "COMPLETED",
               "on_date": on_date.isoformat()}]
     candidates.sort(key=lambda cert: (cert.expiry_date(), cert.generation_date,
                                       2 if cert.certificate_type == "EOL" else (0 if cert.rc_flag else 1),
