@@ -32,6 +32,14 @@ python -m src.main examples/composting_shortfall.jsonl
 
 The program does not verify that quantity or determine which certificate proves composting. See `docs/composting_shortfall.md`.
 
+For a provisional Category IV deferral and EC estimate using caller-asserted quantity and history, run:
+
+```text
+python -m src.main examples/composting_estimate.jsonl
+```
+
+This does not close the year or record a deferral. See `docs/composting_estimate.md`.
+
 To see the processor capacity and certificate date example, run:
 
 ```text

@@ -3,9 +3,8 @@
 from datetime import date
 from decimal import Decimal
 
-from src.compliance.carry_forward import is_shortfall_within_five_percent
-from src.compliance.environmental_compensation import calculate_environmental_compensation
 from src.compliance.obligations import calculate_category_obligations
+from src.compliance.shortfall_decision import decide_shortfall
 
 
 class RecyclingYearHistory:
@@ -102,24 +101,12 @@ class RecyclingYearHistory:
 
         previous = history_for(fy_start_year - 1)
         earlier = history_for(fy_start_year - 2)
-        eligible_size = is_shortfall_within_five_percent(target, shortfall)
-        used_recently = previous["deferred"] or earlier["deferred"]
-        deferred = request_deferral and eligible_size and not used_recently
-
-        if deferred:
-            deferral_status = "GRANTED"
-        elif not request_deferral:
-            deferral_status = "NOT_REQUESTED"
-        elif shortfall == 0:
-            deferral_status = "NO_SHORTFALL"
-        elif not eligible_size:
-            deferral_status = "OVER_FIVE_PERCENT"
-        else:
-            deferral_status = "ALREADY_USED_IN_WINDOW"
-
-        ec_payable = Decimal("0") if deferred else calculate_environmental_compensation(
-            shortfall, self.category, previous["had_shortfall"], earlier["had_shortfall"]
-        )
+        decision = decide_shortfall(target, shortfall, self.category, request_deferral,
+                                   previous["had_shortfall"], previous["deferred"],
+                                   earlier["had_shortfall"], earlier["deferred"])
+        deferred = decision["deferred"]
+        deferral_status = decision["deferral_status"]
+        ec_payable = decision["ec_payable"]
         rule_evaluations = [dict(entry) for entry in state["rule_evaluations"]]
         rule_evaluations.append({"rule_id": "BR-09", "event": "DEFERRAL_CHECK",
                                  "outcome": deferral_status, "on_date": on_date.isoformat()})

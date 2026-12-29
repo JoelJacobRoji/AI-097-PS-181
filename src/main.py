@@ -11,6 +11,7 @@ from src.certificates.trading import transfer_certificate
 from src.compliance.backfill import backfill_recycling, fulfil_deferred_recycling, record_ec_payment
 from src.compliance.category_i_report import get_category_i_report
 from src.compliance.company_overview import get_company_overview
+from src.compliance.composting_estimate import estimate_composting_compliance
 from src.compliance.obligations import calculate_category_obligations
 from src.compliance.pibo import Pibo
 from src.compliance.records import record_quantity_safely
@@ -205,7 +206,7 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
                         command["fy_number"], on_date, allocation_states)
 
     if action not in ("RECORD_QUANTITY", "CALCULATE_OBLIGATIONS", "CALCULATE_RECYCLING_SHORTFALL",
-                      "CALCULATE_COMPOSTING_SHORTFALL"):
+                      "CALCULATE_COMPOSTING_SHORTFALL", "ESTIMATE_COMPOSTING_COMPLIANCE"):
         raise ValueError("Unknown command")
     pibo_id = command["pibo_id"]
     if not isinstance(pibo_id, str) or pibo_id not in pibos:
@@ -217,7 +218,12 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
                                command["tonnes"], allocation_states)
         return {"status": "recorded", "pibo_id": pibo_id}
 
-    if action == "CALCULATE_COMPOSTING_SHORTFALL":
+    if action == "ESTIMATE_COMPOSTING_COMPLIANCE":
+        result = estimate_composting_compliance(
+            pibo, command["fy_start_year"], command["fy_number"], command["caller_verified_tonnes"],
+            command["request_deferral"], command["previous_shortfall"], command["previous_deferred"],
+            command["earlier_shortfall"], command["earlier_deferred"])
+    elif action == "CALCULATE_COMPOSTING_SHORTFALL":
         result = calculate_composting_shortfall(pibo, command["fy_start_year"], command["fy_number"],
                                                 command["caller_verified_tonnes"])
     elif action == "CALCULATE_RECYCLING_SHORTFALL":
