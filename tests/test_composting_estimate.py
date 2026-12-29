@@ -72,6 +72,18 @@ class CompostingEstimateTests(unittest.TestCase):
         del command["earlier_deferred"]
         self.assertIn("Missing field", run_commands(lines[:-1] + [json.dumps(command)])[-1]["error"])
 
+    def test_estimate_does_not_enable_category_iv_year_end(self):
+        lines = (ROOT / "examples" / "composting_estimate.jsonl").read_text(encoding="utf-8").splitlines()
+        initialize = {"command": "INITIALIZE_RECYCLING_HISTORY", "pibo_id": "P1", "category": "IV",
+                      "first_fy_start_year": 2026, "previous_shortfall": False, "previous_deferred": False,
+                      "earlier_shortfall": False, "earlier_deferred": False}
+        close = {"command": "CLOSE_RECYCLING_YEAR", "pibo_id": "P1", "category": "IV",
+                 "fy_start_year": 2026, "on_date": "2027-03-31", "request_deferral": False}
+        results = run_commands(lines + [json.dumps(initialize), json.dumps(close)])
+        self.assertEqual(results[-3]["report_status"], "PROVISIONAL_ESTIMATE_ONLY")
+        self.assertIn("error", results[-2])
+        self.assertIn("error", results[-1])
+
 
 if __name__ == "__main__":
     unittest.main()

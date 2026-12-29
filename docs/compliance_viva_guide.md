@@ -25,6 +25,14 @@ The walkthrough uses the existing calculation functions with fictional data. It 
 
 The anniversary is included in the 75% bracket as a **provisional interpretation**. The actual integrated flow must separately check payment, certificate eligibility and fulfilment. The Category I year-end flow currently rejects cases where the RC obligation is unmet.
 
+## Explain the three current choices
+
+1. **Category I RC shortfall:** if the RC target is 30 tonnes and only 20 are applied, the program leaves year-end unresolved and calculates no year-end EC. This also applies if the recycling target is already met. The RC and recycling obligations are separate; the organisers have not clarified how an RC shortfall affects EC.
+2. **Category IV:** an estimate based on a caller's asserted composted tonnes is labelled unverified. It does not validate a certificate or close the year, because the evidence that fulfils this target is still unclear.
+3. **Refund:** for a paid shortfall of 10 tonnes, if 4 tonnes are fulfilled now and 6 later, the first step records progress without calculating a refund. When the remaining 6 tonnes are fulfilled, one refund is calculated using the completion date. This is Joel's provisional choice, not a confirmed organiser rule.
+
+The year-end restriction is broader than the specific case where both RC and recycling fall short: currently **any** Category I RC shortfall blocks close. Once clarification arrives, review these decisions and their tests before changing them.
+
 ## Where to find your logic
 
 | Topic | Code to read | What to explain |

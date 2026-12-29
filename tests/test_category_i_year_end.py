@@ -56,6 +56,19 @@ class CategoryIYearEndTests(unittest.TestCase):
         self.assertEqual(repaired[-1]["rc_shortfall"], "0.000")
         self.assertEqual(repaired[-1]["ec_payable"], "100000")
 
+    def test_rc_shortfall_blocks_close_even_if_recycling_target_is_met(self):
+        commands = example()
+        commands[7]["tonnes"] = "20"
+        commands[8]["tonnes"] = "50"
+        report = {"command": "GET_CATEGORY_I_ALLOCATION_REPORT", "pibo_id": "P1", "fy_start_year": 2026}
+        history = {"command": "GET_RECYCLING_HISTORY", "pibo_id": "P1", "category": "I"}
+        results = run(commands[:15] + [report, history])
+        self.assertIn("RC shortfall needs clarification", results[14]["error"])
+        self.assertEqual(results[15]["rc_shortfall"], "10.000")
+        self.assertEqual(results[15]["recycling_shortfall"], "0.000")
+        self.assertFalse(results[15]["year_closed"])
+        self.assertEqual(results[16]["closed_years"], [])
+
     def test_closed_year_rejects_later_allocation_and_keeps_allocation_date(self):
         commands = example()
         allocate_again = dict(commands[13], on_date="2027-03-31")
