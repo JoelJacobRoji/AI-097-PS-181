@@ -33,4 +33,5 @@ def get_category_i_report(pibo_id, fy_start_year, allocation_states):
             "recycling_applied": str(state["recycling_applied"]),
             "recycling_shortfall": str(state["recycling_target"] - state["recycling_applied"]),
             "carry_forward_applied": str(state["carried_applied"]),
-            "applications": applications}
+            "applications": applications, "rule_ids_status": "PARTIAL",
+            "rule_evaluations": [dict(entry) for entry in state["rule_evaluations"]]}

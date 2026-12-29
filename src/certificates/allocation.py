@@ -54,7 +54,7 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
         state = {"rc_target": rc_target, "recycling_target": recycling_target,
                  "fy_number": fy_number, "rc_applied": Decimal("0.000"),
                  "recycling_applied": Decimal("0.000"), "carried_applied": Decimal("0.000"),
-                 "last_date": on_date, "applications": []}
+                 "last_date": on_date, "applications": [], "rule_evaluations": []}
     else:
         if (state["fy_number"] != fy_number or state["rc_target"] != rc_target
                 or state["recycling_target"] != recycling_target):
@@ -79,6 +79,11 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
     candidates.sort(key=lambda cert: (cert.expiry_date(), cert.generation_date,
                                       0 if cert.rc_flag else 1, cert.certificate_id))
 
+    trace = [{"rule_id": "BR-07", "event": "CATEGORY_FILTER", "outcome": "COMPLETED",
+              "on_date": on_date.isoformat()},
+             {"rule_id": "BR-08", "event": "ORDER_OWN_CATEGORY", "outcome": "COMPLETED",
+              "on_date": on_date.isoformat()}]
+
     newly_applied = []
 
     def is_carried(certificate):
@@ -86,9 +91,12 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
         generated_fy = generated.year if generated.month >= 4 else generated.year - 1
         return generated_fy == fy_start_year - 1
 
-    def available_within_cap(certificate):
+    def available_within_cap(certificate, purpose):
         available = certificate.valid_tonnes - certificate.applied_tonnes
         if is_carried(certificate):
+            trace.append({"rule_id": "BR-09", "event": "CARRY_FORWARD_LIMIT_CHECK", "outcome": "CHECKED",
+                          "on_date": on_date.isoformat(), "certificate_id": certificate.certificate_id,
+                          "purpose": purpose})
             available = min(available, carry_limit - state["carried_applied"])
         return available
 
@@ -109,10 +117,14 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
         if needed <= 0:
             break
         if certificate.rc_flag:
-            available = available_within_cap(certificate)
+            available = available_within_cap(certificate, "RC")
             amount = min(available, needed)
             if amount > 0:
                 apply(certificate, amount, "rc")
+
+    trace.append({"rule_id": "BR-04", "event": "RC_FIRST_PASS",
+                  "outcome": "SATISFIED" if state["rc_applied"] >= rc_target else "UNMET",
+                  "on_date": on_date.isoformat()})
 
     # Only unused tonnes remain available for the recycling obligation.
     for certificate in candidates:
@@ -120,12 +132,15 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
         if needed <= 0:
             break
         if certificate.rc_flag and state["rc_applied"] < rc_target:
+            trace.append({"rule_id": "BR-04", "event": "RC_RECYCLING_SKIPPED", "outcome": "UNMET_RC",
+                          "on_date": on_date.isoformat(), "certificate_id": certificate.certificate_id})
             continue
-        available = available_within_cap(certificate)
+        available = available_within_cap(certificate, "RECYCLING")
         amount = min(available, needed)
         if amount > 0:
             apply(certificate, amount, "recycling")
 
+    state["rule_evaluations"].extend(trace)
     state["last_date"] = on_date
     allocation_states[key] = state
     return {"pibo_id": pibo.pibo_id, "fy_start_year": fy_start_year, "category": "I",

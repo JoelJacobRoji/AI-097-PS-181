@@ -44,12 +44,15 @@ class CategoryIReportTests(unittest.TestCase):
         state = {"last_date": date(2026, 6, 1), "rc_target": Decimal("5"),
                  "rc_applied": Decimal("5"), "recycling_target": Decimal("10"),
                  "recycling_applied": Decimal("2"), "carried_applied": Decimal("0"),
+                 "rule_evaluations": [{"rule_id": "BR-04", "event": "RC_FIRST_PASS"}],
                  "applications": [{"purpose": "RC", "tonnes": "5", "certificate_id": "C1"},
                                   {"purpose": "RECYCLING", "tonnes": "2", "certificate_id": "C1"}]}
         states = {("P1", 2026, "I"): state}
         report = get_category_i_report("P1", 2026, states)
         report["applications"][0]["tonnes"] = "0"
+        report["rule_evaluations"][0]["rule_id"] = "CHANGED"
         self.assertEqual(state["applications"][0]["tonnes"], "5")
+        self.assertEqual(state["rule_evaluations"][0]["rule_id"], "BR-04")
         state["applications"][0]["tonnes"] = "4"
         with self.assertRaisesRegex(ValueError, "do not match"):
             get_category_i_report("P1", 2026, states)

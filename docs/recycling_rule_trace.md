@@ -1,6 +1,13 @@
-# Partial rule trace for recycling year-end
+# Partial rule trace for allocation and recycling year-end
 
 Run `python -m src.main examples/recycling_year_end.jsonl` to see the trace in Category II reports. The example and its JSON-lines format are provisional.
+
+Run `python -m src.main examples/category_i_report.jsonl` to see a Category I allocation trace. Its report records the BR-07 category filter and BR-08 candidate ordering, as well as:
+
+- `BR-04`, `RC_FIRST_PASS`: RC certificates were considered for recycled content first; the outcome says whether the RC target is satisfied or remains unmet. If an RC certificate is skipped for recycling because RC is still unmet, `RC_RECYCLING_SKIPPED` names the certificate. A skip does not imply that unused tonnes remained on that certificate.
+- `BR-09`, `CARRY_FORWARD_LIMIT_CHECK`: the shared provisional carry-forward limit was checked for a previous-FY certificate. The entry names the certificate and whether the check was for RC or recycling.
+
+The Category I trace belongs to an allocation snapshot, not a closed-year report. It includes repeated checks from repeated allocation commands, and its `rule_ids_status` is `PARTIAL`.
 
 Each successfully closed Category II or III recycling year contains `rule_evaluations`. Each entry gives a rule ID, event, outcome and date. The trace currently records these successful operations:
 
@@ -17,4 +24,4 @@ For example, a granted deferral records BR-09 but does not calculate EC, so it d
 
 An allocation can generate several entries, including repeated rule IDs: a rule can be checked for different certificates or during repeated allocation commands. The trace is a record of checks and completed selection steps, not a claim that every check led to an application. The application list separately records tonnes actually used.
 
-`rule_ids_status` is `PARTIAL`: other rules, Category I allocation, rejected operations, back-fulfilment allocation checks and official error IDs are not tracked here. These entries describe what this implementation evaluated; they are not yet a complete official list of rules fired, and the official output format remains unknown. The underlying allocation, deferral, refund and certificate assumptions are described in `category_ii_allocation.md`, `category_iii_allocation.md`, `recycling_year_end.md` and `recycling_backfill.md`.
+`rule_ids_status` is `PARTIAL`: other rules, rejected operations, back-fulfilment allocation checks and official error IDs are not tracked here. These entries describe what this implementation evaluated; they are not yet a complete official list of rules fired, and the official output format remains unknown. The underlying allocation, deferral, refund and certificate assumptions are described in `category_i_allocation.md`, `category_ii_allocation.md`, `category_iii_allocation.md`, `recycling_year_end.md` and `recycling_backfill.md`.
