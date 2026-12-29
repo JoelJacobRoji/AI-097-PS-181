@@ -100,6 +100,14 @@ python -m src.main examples/carry_forward_preview.jsonl
 
 The preview is not a certificate allocation or a live availability check. See `docs/carry_forward_preview.md`.
 
+To compare recorded next-year carried applications with the earlier snapshot and provisional caps, run:
+
+```text
+python -m src.main examples/carry_forward_reconciliation.jsonl
+```
+
+The reconciliation is a recorded-data check, not a final eligibility decision. See `docs/carry_forward_reconciliation.md`.
+
 For the limited Category I RC-first allocation flow, run:
 
 ```text

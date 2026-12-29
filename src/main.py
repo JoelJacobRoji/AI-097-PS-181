@@ -11,6 +11,7 @@ from src.certificates.trading import transfer_certificate
 from src.compliance.backfill import backfill_recycling, fulfil_deferred_recycling, record_ec_payment
 from src.compliance.category_i_report import get_category_i_report
 from src.compliance.carry_forward_preview import preview_carry_forward
+from src.compliance.carry_forward_reconciliation import reconcile_carry_forward
 from src.compliance.company_overview import get_company_overview
 from src.compliance.composting_estimate import estimate_composting_compliance
 from src.compliance.obligations import calculate_category_obligations
@@ -146,6 +147,12 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
             raise ValueError("PIBO is not registered")
         return get_company_overview(pibos[pibo_id], command["fy_start_year"], command["fy_number"],
                                     allocation_states, year_histories)
+
+    if action == "RECONCILE_CARRY_FORWARD":
+        pibo_id = command["pibo_id"]
+        if not isinstance(pibo_id, str) or pibo_id not in pibos:
+            raise ValueError("PIBO is not registered")
+        return reconcile_carry_forward(pibo_id, command["fy_start_year"], allocation_states, year_histories)
 
     if action in ("INITIALIZE_RECYCLING_HISTORY", "CLOSE_RECYCLING_YEAR", "GET_RECYCLING_YEAR_REPORT", "GET_RECYCLING_HISTORY",
                   "RECORD_EC_PAYMENT", "BACKFILL_RECYCLING_SHORTFALL", "FULFIL_DEFERRED_RECYCLING",
