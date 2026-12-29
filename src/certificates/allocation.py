@@ -56,6 +56,8 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
                  "recycling_applied": Decimal("0.000"), "carried_applied": Decimal("0.000"),
                  "last_date": on_date, "applications": [], "rule_evaluations": []}
     else:
+        if state.get("closed", False):
+            raise ValueError("This recycling year is already closed")
         if (state["fy_number"] != fy_number or state["rc_target"] != rc_target
                 or state["recycling_target"] != recycling_target):
             raise ValueError("The recorded obligations must not change after allocation")
@@ -141,6 +143,7 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
             apply(certificate, amount, "recycling")
 
     state["rule_evaluations"].extend(trace)
+    state["last_allocation_date"] = on_date
     state["last_date"] = on_date
     allocation_states[key] = state
     return {"pibo_id": pibo.pibo_id, "fy_start_year": fy_start_year, "category": "I",

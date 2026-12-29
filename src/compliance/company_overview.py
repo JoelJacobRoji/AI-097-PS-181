@@ -35,7 +35,13 @@ def get_company_overview(pibo, fy_start_year, fy_number, allocation_states, year
             raise ValueError("FY number must match existing allocations for this PIBO and year")
 
     key = (pibo.pibo_id, fy_start_year, "I")
-    if key in allocation_states:
+    history_i = year_histories.get((pibo.pibo_id, "I"))
+    if history_i is not None and fy_start_year in history_i.records:
+        report = history_i.get_report(fy_start_year)
+        category_i = {"status": "CLOSED", "report": {
+            name: str(value) if isinstance(value, Decimal) else value
+            for name, value in report.items()}}
+    elif key in allocation_states:
         category_i = {"status": "ALLOCATION_AVAILABLE",
                       "report": get_category_i_report(pibo.pibo_id, fy_start_year, allocation_states)}
     else:

@@ -7,9 +7,9 @@ Run `python -m src.main examples/category_i_report.jsonl` to see a Category I al
 - `BR-04`, `RC_FIRST_PASS`: RC certificates were considered for recycled content first; the outcome says whether the RC target is satisfied or remains unmet. If an RC certificate is skipped for recycling because RC is still unmet, `RC_RECYCLING_SKIPPED` names the certificate. A skip does not imply that unused tonnes remained on that certificate.
 - `BR-09`, `CARRY_FORWARD_LIMIT_CHECK`: the shared provisional carry-forward limit was checked for a previous-FY certificate. The entry names the certificate and whether the check was for RC or recycling.
 
-The Category I trace belongs to an allocation snapshot, not a closed-year report. It includes repeated checks from repeated allocation commands, and its `rule_ids_status` is `PARTIAL`.
+The Category I allocation report shows its allocation trace. When a supported Category I year is closed, that trace is also copied into the year-end report. It includes repeated checks from repeated allocation commands, and its `rule_ids_status` is `PARTIAL`.
 
-Each successfully closed Category II or III recycling year contains `rule_evaluations`. Each entry gives a rule ID, event, outcome and date. The trace currently records these successful operations:
+Each successfully closed Category I, II or III recycling year contains `rule_evaluations`. Each entry gives a rule ID, event, outcome and date. Category II and III allocation records these successful operations:
 
 - `BR-07`, `CATEGORY_FILTER`: allocation performed its own-category certificate selection. `CROSS_CATEGORY_SELECTION` records a Category II attempt to select eligible Category I certificates when the existing exception conditions permit it.
 - `BR-08`, `ORDER_OWN_CATEGORY` or `ORDER_CROSS_CATEGORY`: allocation ordered the relevant candidates. Selection and ordering are recorded even when the candidate list is empty; they do not mean a certificate was applied.

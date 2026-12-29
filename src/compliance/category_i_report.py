@@ -26,7 +26,8 @@ def get_category_i_report(pibo_id, fy_start_year, allocation_states):
 
     return {"pibo_id": pibo_id, "fy_start_year": fy_start_year, "category": "I",
             "report_status": "PROVISIONAL_ALLOCATION_ONLY",
-            "last_allocation_date": state["last_date"].isoformat(),
+            "last_allocation_date": state.get("last_allocation_date", state["last_date"]).isoformat(),
+            "year_closed": state.get("closed", False),
             "rc_target": str(state["rc_target"]), "rc_applied": str(state["rc_applied"]),
             "rc_shortfall": str(state["rc_target"] - state["rc_applied"]),
             "recycling_target": str(state["recycling_target"]),

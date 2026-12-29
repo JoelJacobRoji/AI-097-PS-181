@@ -37,14 +37,14 @@ def record_ec_payment(history, year, on_date, amount, allocation_states):
 
 
 def backfill_recycling(history, year, on_date, certificates, allocation_states):
-    """Fully settle a paid Category II or III shortfall with recycling certificates.
+    """Fully settle a supported paid recycling shortfall with recycling certificates.
 
     All eligibility checks and refund calculation happen before any tonnes
     are changed. Partial fulfilment and prior-FY certificates are unsupported.
     """
     record, state = _check_event(history, year, on_date, allocation_states)
-    if history.category not in ("II", "III"):
-        raise ValueError("Back-fulfilment currently supports categories II and III only")
+    if history.category not in ("I", "II", "III"):
+        raise ValueError("Back-fulfilment currently supports categories I, II and III only")
     if record["remaining_shortfall"] <= 0:
         raise ValueError("There is no remaining shortfall to back-fulfil")
     if record["ec_payable"] <= 0 or record["ec_paid"] != record["ec_payable"]:
@@ -57,6 +57,7 @@ def backfill_recycling(history, year, on_date, certificates, allocation_states):
         generated_fy = cert.generation_date.year if cert.generation_date.month >= 4 else cert.generation_date.year - 1
         if (cert.owner_id == history.pibo_id and cert.category == history.category
                 and cert.certificate_type == "RECYCLING" and cert.status in ("TRANSFERRED", "APPLIED")
+                and (history.category != "I" or not cert.rc_flag)
                 and cert.generation_date > fy_end and generated_fy == current_fy
                 and cert.last_event_date <= on_date and cert.is_date_and_capacity_valid(on_date)
                 and cert.valid_tonnes > cert.applied_tonnes):

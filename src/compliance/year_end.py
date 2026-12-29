@@ -1,4 +1,4 @@
-"""Provisional Category II/III recycling year-end deferral and EC."""
+"""Provisional recycling year-end deferral and EC."""
 
 from datetime import date
 from decimal import Decimal
@@ -15,8 +15,8 @@ class RecyclingYearHistory:
                  previous_shortfall, previous_deferred, earlier_shortfall, earlier_deferred):
         if not isinstance(pibo_id, str) or not pibo_id.strip():
             raise ValueError("PIBO ID must be a non-empty string")
-        if category not in ("II", "III"):
-            raise ValueError("Year-end recycling is currently supported for categories II and III")
+        if category not in ("I", "II", "III"):
+            raise ValueError("Year-end recycling is currently supported for categories I, II and III")
         if type(first_fy_start_year) is not int or not 3 <= first_fy_start_year <= 9998:
             raise ValueError("First FY start must be a supported year")
         flags = (previous_shortfall, previous_deferred, earlier_shortfall, earlier_deferred)
@@ -67,15 +67,32 @@ class RecyclingYearHistory:
                     and other_year < fy_start_year and not other_state.get("closed", False)):
                 raise ValueError("Close earlier allocated years for this category first")
 
-        current_target = calculate_category_obligations(pibo, fy_start_year, state["fy_number"], self.category)["recycling"]
-        if current_target != state["target"]:
-            raise ValueError("The recorded obligation changed after allocation")
-        target = state["target"]
-        applied = state["total_applied"]
+        obligations = calculate_category_obligations(pibo, fy_start_year, state["fy_number"], self.category)
+        if self.category == "I":
+            if (obligations["recycling"] != state["recycling_target"]
+                    or obligations["recycled_content"] != state["rc_target"]):
+                raise ValueError("The recorded obligations changed after allocation")
+            if state["rc_applied"] < state["rc_target"]:
+                raise ValueError("Category I year-end with an RC shortfall needs clarification")
+            target = state["recycling_target"]
+            applied = state["recycling_applied"]
+        else:
+            if obligations["recycling"] != state["target"]:
+                raise ValueError("The recorded obligation changed after allocation")
+            target = state["target"]
+            applied = state["total_applied"]
         shortfall = target - applied
         applications = [dict(application) for application in state["applications"]]
-        if sum((Decimal(entry["tonnes"]) for entry in applications), Decimal("0")) != applied:
+        recycling_applications = [entry for entry in applications if entry["purpose"] == "RECYCLING"]
+        if sum((Decimal(entry["tonnes"]) for entry in recycling_applications), Decimal("0")) != applied:
             raise ValueError("Applied certificate records do not match the allocation total")
+        if self.category == "I":
+            rc_applications = [entry for entry in applications if entry["purpose"] == "RC"]
+            if (len(rc_applications) + len(recycling_applications) != len(applications)
+                    or sum((Decimal(entry["tonnes"]) for entry in rc_applications), Decimal("0")) != state["rc_applied"]):
+                raise ValueError("RC certificate records do not match the allocation total")
+        elif len(recycling_applications) != len(applications):
+            raise ValueError("Unexpected certificate application purpose")
 
         def history_for(year):
             if year in self.records:
@@ -115,8 +132,8 @@ class RecyclingYearHistory:
                   "previous_shortfall": previous["had_shortfall"],
                   "earlier_shortfall": earlier["had_shortfall"], "ec_payable": ec_payable,
                   "carry_forward_applied": state["carried_applied"],
-                  "eol_applied": state["eol_applied"],
-                  "cross_category_applied": state["cross_applied"],
+                  "eol_applied": state.get("eol_applied", Decimal("0.000")),
+                  "cross_category_applied": state.get("cross_applied", Decimal("0.000")),
                   "applications": applications, "report_status": "PROVISIONAL",
                   "ec_paid": Decimal("0"), "payments": [],
                   "backfilled_tonnes": Decimal("0"), "remaining_shortfall": shortfall,
@@ -124,6 +141,10 @@ class RecyclingYearHistory:
                   "refunds_status": "NOT_IMPLEMENTED", "rule_ids_status": "PARTIAL",
                   "rule_evaluations": rule_evaluations,
                   "carry_forward_surplus_status": "NOT_IMPLEMENTED"}
+        if self.category == "I":
+            record["rc_target"] = state["rc_target"]
+            record["rc_applied"] = state["rc_applied"]
+            record["rc_shortfall"] = state["rc_target"] - state["rc_applied"]
         self.records[fy_start_year] = record
         state["closed"] = True
         state["last_date"] = on_date

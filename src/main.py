@@ -149,8 +149,8 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
         category = command["category"]
         if not isinstance(pibo_id, str) or pibo_id not in pibos:
             raise ValueError("PIBO is not registered")
-        if category not in ("II", "III"):
-            raise ValueError("Year-end recycling is currently supported for categories II and III")
+        if category not in ("I", "II", "III"):
+            raise ValueError("Year-end recycling is currently supported for categories I, II and III")
         key = (pibo_id, category)
         if action == "INITIALIZE_RECYCLING_HISTORY":
             if key in year_histories:
