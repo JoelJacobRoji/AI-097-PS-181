@@ -70,6 +70,19 @@ class BackfillFlowTests(unittest.TestCase):
         self.assertIn("Insufficient", results[15]["error"])
         self.assertEqual(results[16]["total_applied"], "9.000")
 
+    def test_valid_previous_fy_certificate_is_not_used_for_backfill(self):
+        attempt = dict(self.commands[15], on_date="2028-04-04")
+        status = {"command": "GET_CERTIFICATE_STATUS", "certificate_id": "C2", "on_date": "2028-04-04"}
+        report = self.commands[-1]
+        results = self.run_flow(self.commands[:15] + [attempt, status, report])
+        self.assertIn("Insufficient eligible", results[15]["error"])
+        self.assertTrue(results[16]["date_and_capacity_valid"])
+        self.assertEqual(results[16]["applied_tonnes"], "0.000")
+        self.assertEqual(results[16]["unused_valid_tonnes"], "10.000")
+        self.assertEqual(results[17]["remaining_shortfall"], "10.000")
+        self.assertEqual(results[17]["backfill_applications"], [])
+        self.assertIsNone(results[17]["refund_due_unrounded"])
+
     def test_duplicate_and_backdated_events_rejected(self):
         self.commands.insert(16, dict(self.commands[15]))
         self.commands.insert(17, dict(self.commands[11], on_date="2027-04-03", amount="1"))
