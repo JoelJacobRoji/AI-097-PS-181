@@ -4,6 +4,7 @@ from datetime import date
 from decimal import Decimal, ROUND_DOWN
 
 from src.compliance.obligations import calculate_category_obligations
+from src.compliance.fy_numbering import validate_fy_number
 
 
 def _record_application(state, certificate, amount, purpose, carried, on_date):
@@ -27,8 +28,7 @@ def _check_other_allocations(pibo_id, fy_start_year, fy_number, on_date, allocat
             continue
         if on_date < state["last_date"]:
             raise ValueError("Allocations for a PIBO must be in date order")
-        if other_fy == fy_start_year and state["fy_number"] != fy_number:
-            raise ValueError("The FY number must be consistent across a PIBO's categories")
+    validate_fy_number(pibo_id, fy_start_year, fy_number, allocation_states)
 
 
 def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, allocation_states):

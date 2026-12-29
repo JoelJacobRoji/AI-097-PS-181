@@ -14,6 +14,7 @@ from src.compliance.carry_forward_preview import preview_carry_forward
 from src.compliance.carry_forward_reconciliation import reconcile_carry_forward
 from src.compliance.company_overview import get_company_overview
 from src.compliance.composting_estimate import estimate_composting_compliance
+from src.compliance.fy_numbering import validate_fy_number
 from src.compliance.obligations import calculate_category_obligations
 from src.compliance.pibo import Pibo
 from src.compliance.records import record_quantity_safely
@@ -245,6 +246,8 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
         record_quantity_safely(pibo, command["fy_start_year"], command["category"],
                                command["tonnes"], allocation_states)
         return {"status": "recorded", "pibo_id": pibo_id}
+
+    validate_fy_number(pibo_id, command["fy_start_year"], command["fy_number"], allocation_states)
 
     if action == "ESTIMATE_COMPOSTING_COMPLIANCE":
         result = estimate_composting_compliance(

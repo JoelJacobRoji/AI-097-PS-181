@@ -133,7 +133,8 @@ class CarryForwardPreviewTests(unittest.TestCase):
         commands = example()
         future = dict(commands[13], fy_number=4)
         results = run(commands[:12] + [future, commands[12]])
-        self.assertIn("match existing allocations", results[-1]["error"])
+        self.assertIn("match existing allocations", results[-2]["error"])
+        self.assertEqual(results[-1]["next_fy_number"], 3)
 
     def test_category_i_does_not_invent_missing_current_year_quantity(self):
         commands = example("category_i_year_end.jsonl")

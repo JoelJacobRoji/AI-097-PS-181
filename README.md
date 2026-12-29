@@ -16,6 +16,8 @@ The example uses a fictional PIBO. For Category I in FY 2026-27, its two prior q
 
 The runner also protects existing allocated obligations from later quantity records that would change their target base or targets. The illustrative rejected command is in `examples/quantity_consistency.jsonl`; see `docs/quantity_consistency.md`.
 
+Once a PIBO has an allocation, FY numbers must also advance consistently across its financial years. See `docs/fy_number_consistency.md`; `examples/fy_number_consistency.jsonl` deliberately demonstrates a rejected FY number.
+
 To run the illustrative shortfall example:
 
 ```text

@@ -4,6 +4,7 @@ from datetime import date
 from decimal import Decimal, ROUND_DOWN
 
 from src.compliance.carry_forward import carry_forward_limit
+from src.compliance.fy_numbering import validate_fy_number
 from src.compliance.obligations import calculate_category_obligations
 
 
@@ -22,9 +23,7 @@ def preview_carry_forward(pibo, history, source_year, next_fy_number, allocation
     if next_fy_number != source_state["fy_number"] + 1:
         raise ValueError("Next FY number must follow the source FY number")
     next_year = source_year + 1
-    for (pibo_id, year, _), state in allocation_states.items():
-        if pibo_id == pibo.pibo_id and year == next_year and state["fy_number"] != next_fy_number:
-            raise ValueError("Next FY number must match existing allocations")
+    validate_fy_number(pibo.pibo_id, next_year, next_fy_number, allocation_states)
 
     target = calculate_category_obligations(pibo, next_year, next_fy_number, history.category)["recycling"]
     cap = carry_forward_limit(target).quantize(Decimal("0.001"), rounding=ROUND_DOWN)

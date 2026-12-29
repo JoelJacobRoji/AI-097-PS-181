@@ -3,6 +3,7 @@
 from decimal import Decimal
 
 from src.compliance.category_i_report import get_category_i_report
+from src.compliance.fy_numbering import validate_fy_number
 from src.compliance.obligations import calculate_category_obligations
 
 
@@ -28,11 +29,7 @@ def get_company_overview(pibo, fy_start_year, fy_number, allocation_states, year
     """Show available category results without treating missing reports as zero."""
     if type(fy_start_year) is not int or not 3 <= fy_start_year <= 9998:
         raise ValueError("FY start must be a supported year")
-    if type(fy_number) is not int or fy_number < 1:
-        raise ValueError("Financial year number must be a positive whole number")
-    for (pibo_id, year, _), state in allocation_states.items():
-        if pibo_id == pibo.pibo_id and year == fy_start_year and state["fy_number"] != fy_number:
-            raise ValueError("FY number must match existing allocations for this PIBO and year")
+    validate_fy_number(pibo.pibo_id, fy_start_year, fy_number, allocation_states)
 
     key = (pibo.pibo_id, fy_start_year, "I")
     history_i = year_histories.get((pibo.pibo_id, "I"))

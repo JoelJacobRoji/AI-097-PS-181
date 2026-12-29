@@ -2,7 +2,7 @@
 
 Run `python -m src.main examples/company_overview.jsonl`. The example and JSON-lines format are illustrative, not official sample data or the final output format.
 
-`GET_COMPANY_OVERVIEW` collects the available results for one PIBO and financial year. It requires `pibo_id`, `fy_start_year` and the separately supplied `fy_number`. The FY number must match any allocations already recorded for that PIBO and year. The mapping of FY1 to calendar years remains unresolved.
+`GET_COMPANY_OVERVIEW` collects the available results for one PIBO and financial year. It requires `pibo_id`, `fy_start_year` and the separately supplied `fy_number`. The FY number must be consistent with that PIBO's recorded allocations across financial years; see `fy_number_consistency.md`. The mapping of FY1 to calendar years remains unresolved.
 
 The four sections have different levels of support:
 
