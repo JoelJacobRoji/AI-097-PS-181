@@ -26,6 +26,31 @@ def reconcile(year=2027):
 
 
 class CarryForwardReconciliationTests(unittest.TestCase):
+    def test_carry_limit_then_new_certificate_and_deferral_are_consistent(self):
+        commands = example()[:-1]
+        commands.extend([
+            {"command": "ISSUE_CERTIFICATE", "id": "NEW", "processor_id": "R1", "category": "II",
+             "tonnes": "43", "type": "RECYCLING", "rc_flag": False, "generation_date": "2027-05-02"},
+            {"command": "LIST_CERTIFICATE", "certificate_id": "NEW", "on_date": "2027-05-02"},
+            {"command": "TRANSFER_CERTIFICATE", "certificate_id": "NEW", "buyer_id": "P1",
+             "on_date": "2027-05-02", "trade_value": "43000"},
+            {"command": "ALLOCATE_CATEGORY_II", "pibo_id": "P1", "fy_start_year": 2027,
+             "fy_number": 3, "on_date": "2027-05-02"},
+            reconcile(),
+            {"command": "CLOSE_RECYCLING_YEAR", "pibo_id": "P1", "category": "II",
+             "fy_start_year": 2027, "on_date": "2028-03-31", "request_deferral": True},
+        ])
+        results = run(commands)
+        self.assertFalse(any("error" in item for item in results), results)
+        allocation, review, closed = results[-3:]
+        self.assertEqual(allocation["carry_forward_applied"], "5.000")
+        self.assertEqual(allocation["total_applied"], "48.000")
+        self.assertEqual(review["review_status"], "MATCHES_RECORDED_DATA")
+        self.assertEqual(review["eligibility_status"], "NOT_VERIFIED")
+        self.assertEqual(closed["shortfall"], "2.000")
+        self.assertTrue(closed["deferred"])
+        self.assertEqual(closed["ec_payable"], "0")
+
     def test_recorded_use_matches_snapshot_and_destination_cap(self):
         results = run(example())
         self.assertFalse(any("error" in item for item in results), results)

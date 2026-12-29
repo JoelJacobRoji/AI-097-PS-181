@@ -2,6 +2,7 @@
 
 import json
 import unittest
+from decimal import Decimal
 from pathlib import Path
 
 from src.main import run_commands
@@ -44,6 +45,21 @@ class PartialFulfilmentTests(unittest.TestCase):
         results = run(commands)
         self.assertFalse(any("error" in item for item in results), results)
         self.assertEqual(results[16]["total_applied"], "0.000")
+
+    def test_completion_after_three_years_calculates_zero_refund_once(self):
+        commands = example("partial_backfill.jsonl")
+        for command in commands[16:21]:
+            for key in ("generation_date", "on_date"):
+                if key in command:
+                    command[key] = command[key].replace("2028-", "2030-")
+        commands.append(dict(commands[19]))
+        results = run(commands)
+        self.assertFalse(any("error" in item for item in results[:-1]), results)
+        self.assertIsNone(results[14]["refund_due_unrounded"])
+        self.assertEqual(results[19]["remaining_shortfall"], "0")
+        self.assertEqual(results[19]["backfill_completed_on"], "2030-04-04")
+        self.assertEqual(Decimal(results[19]["refund_due_unrounded"]), Decimal("0"))
+        self.assertIn("no remaining", results[-1]["error"])
 
     def test_invalid_or_unavailable_quantity_does_not_change_state(self):
         for tonnes in ("0", "-1", "11", "0.0001", "NaN", None, 0.1, "5"):

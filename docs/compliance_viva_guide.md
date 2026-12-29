@@ -56,6 +56,12 @@ Work in a disposable copy of the walkthrough and predict the result before runni
 3. Keep the original values but change `assumed_recycling_tonnes` to `Decimal("57")`. The 3-tonne shortfall is exactly 5% of 60. The example requests deferral and its supplied history says no previous deferral, so the provisional decision is `GRANTED` and EC is zero.
 4. Explain why previous quantities of `0` and `100` give a base of 50 tonnes. A recorded zero means no plastic was produced that year; it is not a missing record.
 
+### Carry-forward and deferral together
+
+Imagine a Category II target of 50 tonnes. The recorded prior-year inventory contains 10 unused tonnes; under the current provisional carry-forward calculation, at most 5 tonnes (10% of 50) can be applied. If another 43 eligible tonnes from the current year are applied, the total is 48 and the shortfall is 2 tonnes. That shortfall is 4% of the target, so if deferral is requested and the recent history permits it, the current code grants deferral and records zero EC for that close. Deferral records an outstanding shortfall; it does not fulfil those 2 tonnes.
+
+The test `test_carry_limit_then_new_certificate_and_deferral_are_consistent` walks through this example. A matching snapshot does not establish that the old tonnes are officially eligible surplus; that interpretation and the deferral rules are still provisional.
+
 For a multi-category example with actual in-memory certificate allocation records, read `multicategory_example.md`. It explains why the RC-first pass and certificate order matter for the recycling shortfall and EC.
 
 ## Practise a hypothetical code change
