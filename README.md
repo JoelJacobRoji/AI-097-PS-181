@@ -219,6 +219,8 @@ Records live only for the duration of a command-file run. Allocation beyond the 
 
 For the preliminary PIBO/compliance review and its provisional decisions, see `docs/compliance_audit.md` and `docs/compliance_decisions.md`. They are not a final project audit or the complete team decision log.
 
+For the PIBO/compliance contribution to the team design and integration handoff, see `docs/compliance_module_design.md`. The complete team design PDF still needs to be prepared.
+
 For the current test coverage and qualifications for the assignment's listed boundary cases, see `docs/mandatory_edge_review.md`.
 
 For an explanatory arithmetic walkthrough and viva practice exercises, see `docs/compliance_viva_guide.md` and run `python -m learning.compliance_walkthrough`. The walkthrough does not verify certificates or payments.
