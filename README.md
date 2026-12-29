@@ -121,6 +121,14 @@ python -m src.main examples/recycling_summary.jsonl
 
 The summary identifies missing closed reports and is not a complete compliance statement. See `docs/recycling_summary.md` for its scope.
 
+To see the available Category I, II, III and IV results together for one PIBO and year, run:
+
+```text
+python -m src.main examples/company_overview.jsonl
+```
+
+This overview identifies missing or unfinished results and uses the existing provisional Category IV target calculation. It is not a final compliance statement; see `docs/company_overview.md`.
+
 Run the tests with:
 
 ```text

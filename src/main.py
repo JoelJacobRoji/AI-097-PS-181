@@ -10,6 +10,7 @@ from src.certificates.processor import Processor
 from src.certificates.trading import transfer_certificate
 from src.compliance.backfill import backfill_recycling, record_ec_payment
 from src.compliance.category_i_report import get_category_i_report
+from src.compliance.company_overview import get_company_overview
 from src.compliance.obligations import calculate_category_obligations
 from src.compliance.pibo import Pibo
 from src.compliance.shortfalls import calculate_recycling_shortfall
@@ -134,6 +135,13 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
         if not isinstance(pibo_id, str) or pibo_id not in pibos:
             raise ValueError("PIBO is not registered")
         return get_category_i_report(pibo_id, command["fy_start_year"], allocation_states)
+
+    if action == "GET_COMPANY_OVERVIEW":
+        pibo_id = command["pibo_id"]
+        if not isinstance(pibo_id, str) or pibo_id not in pibos:
+            raise ValueError("PIBO is not registered")
+        return get_company_overview(pibos[pibo_id], command["fy_start_year"], command["fy_number"],
+                                    allocation_states, year_histories)
 
     if action in ("INITIALIZE_RECYCLING_HISTORY", "CLOSE_RECYCLING_YEAR", "GET_RECYCLING_YEAR_REPORT",
                   "RECORD_EC_PAYMENT", "BACKFILL_RECYCLING_SHORTFALL"):
