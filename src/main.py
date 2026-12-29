@@ -95,7 +95,9 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
                     "invalid_tonnes": str(certificate.invalid_tonnes),
                     "applied_tonnes": str(certificate.applied_tonnes),
                     "unused_valid_tonnes": str(certificate.valid_tonnes - certificate.applied_tonnes),
-                    "date_and_capacity_valid": certificate.is_date_and_capacity_valid(on_date)}
+                    "date_and_capacity_valid": certificate.is_date_and_capacity_valid(on_date),
+                    "rule_ids_status": "PARTIAL",
+                    "rule_evaluations": [dict(entry) for entry in certificate.rule_evaluations]}
         return {"certificate_id": certificate_id, "status": certificate.status,
                 "owner_id": certificate.owner_id}
 

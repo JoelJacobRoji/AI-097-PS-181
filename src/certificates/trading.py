@@ -35,4 +35,10 @@ def transfer_certificate(certificate, buyer_id, on_date, trade_value):
     certificate.owner_id = buyer_id
     certificate.transferred_once = True
     certificate.last_event_date = on_date
+    certificate.rule_evaluations.append({"rule_id": "BR-05", "event": "TRANSFER_DATE_CHECK",
+                                         "outcome": "VALID", "on_date": on_date.isoformat()})
+    certificate.rule_evaluations.append({"rule_id": "BR-12", "event": "WHOLE_CERTIFICATE_TRANSFER",
+                                         "outcome": "COMPLETED", "on_date": on_date.isoformat(),
+                                         "buyer_id": buyer_id, "trade_value": str(value),
+                                         "platform_fee": str(platform_fee), "gst": str(gst)})
     return {"platform_fee": platform_fee, "gst": gst, "total_fee": platform_fee + gst}

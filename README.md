@@ -111,7 +111,7 @@ To inspect a certificate's valid, invalid, applied and unused quantities, run:
 python -m src.main examples/certificate_balance.jsonl
 ```
 
-An unused balance does not by itself establish eligibility. See `docs/certificate_balance.md` for the meaning of each field and the provisional expiry behaviour.
+An unused balance does not by itself establish eligibility. The status also shows a partial trace for capacity, selected date checks and completed trades. See `docs/certificate_balance.md` and `docs/certificate_rule_trace.md` for the fields, trace scope and provisional expiry behaviour.
 
 To view closed Category II and III recycling reports together for one PIBO and year, run:
 

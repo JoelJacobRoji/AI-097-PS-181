@@ -6,6 +6,6 @@ The current interpretation follows `ISSUED → LISTED → TRANSFERRED` and treat
 
 On a status check, listing or transfer at or after expiry, an outstanding certificate is marked `EXPIRED` and cannot be listed or transferred. Expiry is updated when an event or status check is processed, not by a background scheduler. The runner verifies that a buyer PIBO exists. `transfer_certificate` itself requires the caller to perform that check.
 
-Application, partial application, revocation, certificate allocation, history persistence and official rule-ID errors are not yet implemented. Do not use these provisional operations as a complete compliance decision.
+Separate limited allocation flows support application and partial application. Revocation, history persistence and official rule-ID errors are not yet implemented. Certificate status includes a partial trace of capacity, date and completed transfer events; see `certificate_rule_trace.md`. Do not use these provisional operations as a complete compliance decision.
 
 Run `python -m src.main examples/certificate_trade.jsonl` to see a fictional example. The commands are `LIST_CERTIFICATE`, `TRANSFER_CERTIFICATE` and `GET_CERTIFICATE_STATUS`, after registering the processor, PIBO and certificate. See the example for fields. The sample trade value of 20,000 yields a fee of 100, GST of 18 and total fee of 118, before any eventual official rounding rules.

@@ -40,6 +40,7 @@ class Certificate:
         self.owner_id = None
         self.transferred_once = False
         self.last_event_date = generation_date
+        self.rule_evaluations = []
 
     def expiry_date(self):
         """A certificate expires on 1 April of its generation FY plus two."""
@@ -61,6 +62,8 @@ class Certificate:
         if on_date >= self.expiry_date() and self.status in ("ISSUED", "LISTED", "TRANSFERRED"):
             self.status = "EXPIRED"
             self.last_event_date = on_date
+            self.rule_evaluations.append({"rule_id": "BR-05", "event": "EXPIRY_TRANSITION",
+                                          "outcome": "EXPIRED", "on_date": on_date.isoformat()})
         return self.status
 
     def list_for_trade(self, on_date):
@@ -72,6 +75,8 @@ class Certificate:
             raise ValueError("Certificate has no valid tonnes")
         self.status = "LISTED"
         self.last_event_date = on_date
+        self.rule_evaluations.append({"rule_id": "BR-05", "event": "LISTING_DATE_CHECK",
+                                      "outcome": "VALID", "on_date": on_date.isoformat()})
 
 
 class Processor:
@@ -116,6 +121,15 @@ class Processor:
         invalid = quantity - valid
         certificate = Certificate(certificate_id, self.processor_id, category, certificate_type,
                                   rc_flag, generation_date, valid, invalid)
+        if invalid == 0:
+            outcome = "WITHIN_CAPACITY"
+        elif valid == 0:
+            outcome = "NO_CAPACITY"
+        else:
+            outcome = "PARTIAL_CAPACITY"
+        certificate.rule_evaluations.append({"rule_id": "BR-06", "event": "ISSUANCE_CAPACITY_CHECK",
+                                             "outcome": outcome, "on_date": generation_date.isoformat(),
+                                             "valid_tonnes": str(valid), "invalid_tonnes": str(invalid)})
         self.used_capacity[fy_start] = used + valid
         self.last_generation_date[fy_start] = generation_date
         return certificate
