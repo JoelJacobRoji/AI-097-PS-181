@@ -8,9 +8,9 @@ def calculate_full_shortfall_refund(ec_paid, shortfall_fy_end, fulfilled_on):
     """Return the exact refund for a fully fulfilled shortfall.
 
     The caller must first verify the EC was paid, the entire shortfall was
-    fulfilled and all certificates satisfy BR-11. Anniversary boundaries and
-    refund rounding are unresolved: exact anniversaries raise an error and
-    the result is returned without rounding.
+    fulfilled and all certificates satisfy BR-11. An anniversary is included
+    in its corresponding bracket; this interpretation is provisional. Refund
+    rounding remains unresolved, so the result is returned without rounding.
     """
     if not isinstance(ec_paid, (str, Decimal)):
         raise ValueError("EC paid must be a decimal string or Decimal")
@@ -28,17 +28,16 @@ def calculate_full_shortfall_refund(ec_paid, shortfall_fy_end, fulfilled_on):
     if fulfilled_on <= shortfall_fy_end:
         raise ValueError("Fulfilment must occur after the shortfall FY ends")
 
-    one_year = date(shortfall_fy_end.year + 1, 3, 31)
-    two_years = date(shortfall_fy_end.year + 2, 3, 31)
-    three_years = date(shortfall_fy_end.year + 3, 3, 31)
+    def within_years(years):
+        anniversary_year = shortfall_fy_end.year + years
+        # Every representable date is before an anniversary beyond year 9999.
+        return anniversary_year > 9999 or fulfilled_on <= date(anniversary_year, 3, 31)
 
-    if fulfilled_on in (one_year, two_years, three_years):
-        raise ValueError("Refund anniversary boundary needs clarification")
-    if fulfilled_on < one_year:
+    if within_years(1):
         rate = Decimal("0.75")
-    elif fulfilled_on < two_years:
+    elif within_years(2):
         rate = Decimal("0.60")
-    elif fulfilled_on < three_years:
+    elif within_years(3):
         rate = Decimal("0.40")
     else:
         rate = Decimal("0")

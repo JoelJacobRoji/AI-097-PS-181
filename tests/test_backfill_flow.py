@@ -66,14 +66,15 @@ class BackfillFlowTests(unittest.TestCase):
         self.assertIn("no remaining", results[16]["error"])
         self.assertIn("date order", results[17]["error"])
 
-    def test_anniversary_rejected_before_any_application(self):
+    def test_one_year_anniversary_backfill_uses_75_percent(self):
         for index in (12, 13, 14):
             self.commands[index]["generation_date" if index == 12 else "on_date"] = "2028-03-31"
         self.commands[15]["on_date"] = "2028-03-31"
         results = self.run_flow(self.commands[:16] + [self.commands[-1]])
-        self.assertIn("anniversary", results[15]["error"])
-        self.assertEqual(results[16]["backfill_applications"], [])
-        self.assertEqual(results[16]["remaining_shortfall"], "10.000")
+        self.assertFalse(any("error" in result for result in results), results)
+        self.assertEqual(results[15]["refund_due_unrounded"], "56250.00")
+        self.assertEqual(results[16]["backfill_applications"][0]["tonnes"], "10.000")
+        self.assertEqual(results[16]["remaining_shortfall"], "0")
 
     def test_category_iii_backfill_and_current_year_share_balances(self):
         path = Path(__file__).resolve().parents[1] / "examples" / "category_iii_backfill.jsonl"
