@@ -217,4 +217,6 @@ Records live only for the duration of a command-file run. Allocation beyond the 
 
 For the preliminary PIBO/compliance review and its provisional decisions, see `docs/compliance_audit.md` and `docs/compliance_decisions.md`. They are not a final project audit or the complete team decision log.
 
+For an explanatory arithmetic walkthrough and viva practice exercises, see `docs/compliance_viva_guide.md` and run `python -m learning.compliance_walkthrough`. The walkthrough does not verify certificates or payments.
+
 For a worked RC-first and EC example across Categories I and II, see `docs/multicategory_example.md` and run `python -m src.main examples/multicategory_compliance.jsonl`.

@@ -26,4 +26,4 @@ Reviewed against the original PS-181 assignment on 29 December 2026. This is a p
 
 ## Next audit steps
 
-Revisit all provisional decisions when authoritative clarification arrives; test the complete multi-category interaction, official examples and expected output when available; and practise explaining and modifying the compliance code. A final audit must be repeated after integration and unresolved rule decisions are addressed.
+Revisit all provisional decisions when authoritative clarification arrives; test the complete multi-category interaction, official examples and expected output when available; and practise explaining and modifying the compliance code using `compliance_viva_guide.md`. A final audit must be repeated after integration and unresolved rule decisions are addressed.
