@@ -129,6 +129,15 @@ python -m src.main examples/company_overview.jsonl
 
 This overview identifies missing or unfinished results and uses the existing provisional Category IV target calculation. It is not a final compliance statement; see `docs/company_overview.md`.
 
+The command runner can optionally stop at the first handled command error or return a failure exit code after processing the file:
+
+```text
+python -m src.main --stop-on-error examples/command_error_handling.jsonl
+python -m src.main --fail-on-error examples/command_error_handling.jsonl
+```
+
+The example intentionally contains an error. These options and the default behavior are described in `docs/command_error_handling.md`.
+
 Run the tests with:
 
 ```text

@@ -224,8 +224,8 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
             for key, value in result.items()}
 
 
-def run_commands(lines):
-    """Process one JSON object per line; return one result per non-empty line."""
+def run_commands(lines, stop_on_error=False):
+    """Process JSON lines, optionally stopping after the first command error."""
     pibos = {}
     processors = {}
     certificates = {}
@@ -245,17 +245,27 @@ def run_commands(lines):
         except ValueError as exc:
             result = {"error": str(exc)}
         results.append({"line": line_number, **result})
+        if stop_on_error and "error" in result:
+            break
     return results
 
 
 def main():
     parser = argparse.ArgumentParser(description="Run provisional PIBO obligation commands")
     parser.add_argument("command_file", help="Path to a JSON-lines command file")
+    parser.add_argument("--stop-on-error", action="store_true",
+                        help="Stop at the first command error and return a nonzero exit code")
+    parser.add_argument("--fail-on-error", action="store_true",
+                        help="Process all commands but return a nonzero exit code if any fail")
     args = parser.parse_args()
     with open(args.command_file, encoding="utf-8") as command_file:
-        for result in run_commands(command_file):
-            print(json.dumps(result, ensure_ascii=False))
+        results = run_commands(command_file, stop_on_error=args.stop_on_error)
+    for result in results:
+        print(json.dumps(result, ensure_ascii=False))
+    if (args.stop_on_error or args.fail_on_error) and any("error" in result for result in results):
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
