@@ -84,6 +84,14 @@ To see previous-FY certificates considered first and limited by the 10% carry-fo
 python -m src.main examples/carry_forward.jsonl
 ```
 
+For a provisional snapshot of unused certificate balances at a closed recycling year end, run:
+
+```text
+python -m src.main examples/unused_inventory.jsonl
+```
+
+Unused at year end does not by itself mean eligible to carry forward; see `docs/unused_inventory.md`.
+
 For the limited Category I RC-first allocation flow, run:
 
 ```text

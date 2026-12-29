@@ -12,4 +12,6 @@ Each allocation records certificate ID, source category, certificate type, RC fl
 
 The report also shows recorded EC payment status and outstanding EC. `GET_RECYCLING_HISTORY` retrieves the supplied prior flags and closed years in order; see `recycling_history.md`. A refund due is kept separate from the outstanding EC balance.
 
+After a supported year is closed, an optional inventory can snapshot unused, date-valid certificate balances as currently recorded. This is not a confirmed surplus or carry-forward decision; see `unused_inventory.md`.
+
 Run `python -m src.main examples/recycling_year_end.jsonl` for a fictional example. In FY 2026-27, a target of 40 and shortfall of 2 tonnes qualifies for deferral. In FY 2027-28, a target of 50 and shortfall of 2 tonnes is within 5%, but a second deferral request is denied under the provisional rolling-window interpretation. EC is 2 × 7,500 × 1.5 = 22,500 rupees because the category also had a shortfall in the preceding FY.

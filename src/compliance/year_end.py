@@ -130,6 +130,9 @@ class RecyclingYearHistory:
                   "deferred_fulfilled_on": None,
                   "refunds_status": "NOT_IMPLEMENTED", "rule_ids_status": "PARTIAL",
                   "rule_evaluations": rule_evaluations,
+                  "unused_inventory_status": "NOT_CAPTURED",
+                  "unused_inventory_date": None, "unused_valid_tonnes_total": None,
+                  "unused_certificates": [],
                   "carry_forward_surplus_status": "NOT_IMPLEMENTED"}
         if self.category == "I":
             record["rc_target"] = state["rc_target"]
@@ -157,7 +160,7 @@ class RecyclingYearHistory:
         return {**record, "ec_outstanding": outstanding, "payment_status": payment_status,
                 **{name: [dict(entry) for entry in record[name]]
                    for name in ("applications", "payments", "backfill_applications",
-                                "deferred_applications", "rule_evaluations")}}
+                                "deferred_applications", "rule_evaluations", "unused_certificates")}}
 
     def get_history(self):
         """Return caller-supplied prior flags and closed years in FY order."""

@@ -16,6 +16,7 @@ from src.compliance.obligations import calculate_category_obligations
 from src.compliance.pibo import Pibo
 from src.compliance.records import record_quantity_safely
 from src.compliance.shortfalls import calculate_composting_shortfall, calculate_recycling_shortfall
+from src.compliance.unused_inventory import capture_unused_inventory
 from src.compliance.year_end import RecyclingYearHistory
 
 
@@ -146,7 +147,8 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
                                     allocation_states, year_histories)
 
     if action in ("INITIALIZE_RECYCLING_HISTORY", "CLOSE_RECYCLING_YEAR", "GET_RECYCLING_YEAR_REPORT", "GET_RECYCLING_HISTORY",
-                  "RECORD_EC_PAYMENT", "BACKFILL_RECYCLING_SHORTFALL", "FULFIL_DEFERRED_RECYCLING"):
+                  "RECORD_EC_PAYMENT", "BACKFILL_RECYCLING_SHORTFALL", "FULFIL_DEFERRED_RECYCLING",
+                  "SNAPSHOT_UNUSED_CERTIFICATES"):
         pibo_id = command["pibo_id"]
         category = command["category"]
         if not isinstance(pibo_id, str) or pibo_id not in pibos:
@@ -194,6 +196,9 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
                 raise ValueError("Requested fulfilment tonnes must be a decimal string")
             result = fulfil_deferred_recycling(history, command["fy_start_year"], on_date,
                                                certificates, allocation_states, command.get("tonnes"))
+        elif action == "SNAPSHOT_UNUSED_CERTIFICATES":
+            result = capture_unused_inventory(history, command["fy_start_year"], on_date,
+                                              certificates, allocation_states)
         else:
             result = history.close_year(pibos[pibo_id], command["fy_start_year"], on_date,
                                         command["request_deferral"], allocation_states)
