@@ -6,6 +6,8 @@ The example closes a Category II year with a 40-tonne target, 30 tonnes applied 
 
 The certificate's applied balance is updated, so those tonnes cannot also satisfy the current year's target. The year-end report retains the original shortfall and original applications, and separately records payments, back-fulfilment applications and the remaining shortfall. Results of previous commands are snapshots.
 
+For example, if an eligible certificate has 15 valid tonnes and 10 are used for the old shortfall, only the remaining 5 can be applied to the current target. `test_only_remaining_certificate_balance_can_meet_current_target` checks this across the integrated commands.
+
 For Category III, run `python -m src.main examples/category_iii_backfill.jsonl`. The same 10-tonne shortfall has an EC rate of ₹10,000 per tonne, so EC payable is ₹100,000. After the full payment is recorded, a later Category III recycling certificate fills the 10 tonnes. The unrounded refund due within one year is ₹100,000 × 75% = ₹75,000.
 
 For Category I, run `python -m src.main examples/category_i_year_end.jsonl`. This flow applies only when RC was fully satisfied before closing the old year. For now, it accepts only non-RC Category I recycling certificates for back-fulfilment; see `category_i_year_end.md`.

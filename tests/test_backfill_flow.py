@@ -36,6 +36,17 @@ class BackfillFlowTests(unittest.TestCase):
         self.assertEqual(current["total_applied"], "0.000")
         self.assertEqual(results[-1]["applications"][0]["certificate_id"], "C1")
 
+    def test_only_remaining_certificate_balance_can_meet_current_target(self):
+        self.commands[12]["tonnes"] = "15"
+        status = {"command": "GET_CERTIFICATE_STATUS", "certificate_id": "C2", "on_date": "2027-04-04"}
+        results = self.run_flow(self.commands[:17] + [status])
+        self.assertFalse(any("error" in result for result in results), results)
+        self.assertEqual(results[15]["backfill_applications"][0]["tonnes"], "10.000")
+        self.assertEqual(results[16]["total_applied"], "5.000")
+        self.assertEqual(results[16]["newly_applied"][0]["certificate_id"], "C2")
+        self.assertEqual(results[17]["applied_tonnes"], "15.000")
+        self.assertEqual(results[17]["unused_valid_tonnes"], "0.000")
+
     def test_full_payment_required_and_failed_attempt_does_not_consume(self):
         self.commands[11]["amount"] = "30000"
         results = self.run_flow(self.commands)

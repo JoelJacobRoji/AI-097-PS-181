@@ -221,6 +221,8 @@ For the preliminary PIBO/compliance review and its provisional decisions, see `d
 
 For the PIBO/compliance contribution to the team design and integration handoff, see `docs/compliance_module_design.md`. The complete team design PDF still needs to be prepared.
 
+A team design draft is available at `output/pdf/AI-097-PS-181_Design_Draft.pdf`, with editable text in `docs/design_draft.md`. It describes current gaps and must be reviewed and updated after integration. To regenerate it after editing, install `reportlab` and run `python scripts/render_design_draft.py`; the application itself does not require ReportLab.
+
 For the current test coverage and qualifications for the assignment's listed boundary cases, see `docs/mandatory_edge_review.md`.
 
 For an explanatory arithmetic walkthrough and viva practice exercises, see `docs/compliance_viva_guide.md` and run `python -m learning.compliance_walkthrough`. The walkthrough does not verify certificates or payments.
