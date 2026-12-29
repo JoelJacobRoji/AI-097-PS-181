@@ -111,19 +111,69 @@ class BackfillFlowTests(unittest.TestCase):
         self.assertEqual(results[15]["backfill_applications"][0]["source_category"], "III")
         self.assertEqual(results[16]["total_applied"], "0.000")
 
-    def test_category_iii_does_not_use_eol_or_other_category_for_backfill(self):
-        for category, cert_type in (("III", "EOL"), ("II", "RECYCLING")):
+    def test_category_iii_does_not_use_other_category_for_backfill(self):
+        for category, cert_type in (("II", "RECYCLING"), ("III", "EOL")):
             with self.subTest(category=category, cert_type=cert_type):
                 self.setUp()
                 self.use_category_iii()
                 self.commands[12]["category"] = category
                 self.commands[12]["type"] = cert_type
+                if cert_type == "EOL":
+                    self.commands[12]["rc_flag"] = True
                 results = self.run_flow(self.commands)
                 self.assertIn("Insufficient", results[15]["error"])
                 self.assertEqual(results[-1]["backfill_applications"], [])
                 self.assertEqual(results[-1]["remaining_shortfall"], "10.000")
                 if cert_type == "EOL":
-                    self.assertEqual(results[16]["eol_applied"], "10.000")
+                    self.assertEqual(results[16]["eol_applied"], "0.000")
+
+    def test_category_iii_eol_backfill_uses_remaining_old_limit(self):
+        self.use_category_iii()
+        self.commands[12]["type"] = "EOL"
+        results = self.run_flow(self.commands)
+        self.assertFalse(any("error" in result for result in results), results)
+        self.assertEqual(results[15]["backfill_applications"][0]["certificate_type"], "EOL")
+        self.assertEqual(results[15]["backfilled_tonnes"], "10.000")
+        self.assertEqual(results[15]["refund_due_unrounded"], "75000.00")
+        self.assertEqual(results[16]["total_applied"], "0.000")
+
+    def test_eol_cap_counts_original_and_partial_backfill_without_overuse(self):
+        self.use_category_iii()
+        self.commands[6]["tonnes"] = "10"
+        self.commands[6]["type"] = "EOL"
+        self.commands[11]["amount"] = "300000"
+        self.commands[12]["type"] = "EOL"
+        self.commands[15]["tonnes"] = "6"
+        another = dict(self.commands[15], tonnes="4")
+        status = {"command": "GET_CERTIFICATE_STATUS", "certificate_id": "C2", "on_date": "2027-04-04"}
+        results = self.run_flow(self.commands[:16] + [another, status, self.commands[-1]])
+        self.assertEqual(results[10]["eol_applied"], "10.000")
+        self.assertEqual(results[15]["backfilled_tonnes"], "6.000")
+        self.assertIn("Insufficient eligible", results[16]["error"])
+        self.assertEqual(results[17]["applied_tonnes"], "6.000")
+        self.assertEqual(results[17]["unused_valid_tonnes"], "4.000")
+        self.assertEqual(results[18]["remaining_shortfall"], "24.000")
+        self.assertIsNone(results[18]["refund_due_unrounded"])
+
+    def test_remaining_eol_and_recycling_can_together_complete_old_shortfall(self):
+        self.use_category_iii()
+        self.commands[6].update(tonnes="10", type="EOL")
+        self.commands[11]["amount"] = "300000"
+        self.commands[12]["type"] = "EOL"
+        extra = [
+            {"command": "ISSUE_CERTIFICATE", "id": "C3", "processor_id": "R1", "category": "III",
+             "tonnes": "24", "type": "RECYCLING", "rc_flag": False, "generation_date": "2027-04-03"},
+            {"command": "LIST_CERTIFICATE", "certificate_id": "C3", "on_date": "2027-04-03"},
+            {"command": "TRANSFER_CERTIFICATE", "certificate_id": "C3", "buyer_id": "P1",
+             "on_date": "2027-04-03", "trade_value": "24000"},
+        ]
+        results = self.run_flow(self.commands[:15] + extra + self.commands[15:])
+        self.assertFalse(any("error" in item for item in results), results)
+        self.assertEqual([(entry["certificate_id"], entry["tonnes"]) for entry in results[18]["backfill_applications"]],
+                         [("C2", "6.000"), ("C3", "24.000")])
+        self.assertEqual(results[18]["refund_due_unrounded"], "225000.00")
+        self.assertEqual(results[19]["total_applied"], "4.000")
+        self.assertEqual(results[19]["newly_applied"][0]["certificate_id"], "C2")
 
 
 if __name__ == "__main__":

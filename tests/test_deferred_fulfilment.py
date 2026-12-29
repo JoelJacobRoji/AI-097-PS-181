@@ -108,6 +108,21 @@ class DeferredFulfilmentTests(unittest.TestCase):
         self.assertEqual(results[14]["deferred_fulfilled_tonnes"], "2.000")
         self.assertEqual(results[15]["total_applied"], "0.000")
 
+    def test_category_iii_deferred_shortfall_can_use_eol_within_old_cap(self):
+        commands = example()
+        for command in commands:
+            if command.get("category") == "II":
+                command["category"] = "III"
+            if command["command"] == "ALLOCATE_CATEGORY_II":
+                command["command"] = "ALLOCATE_CATEGORY_III"
+        commands[11]["type"] = "EOL"
+        results = run(commands)
+        self.assertFalse(any("error" in item for item in results), results)
+        self.assertEqual(results[14]["deferred_applications"][0]["certificate_type"], "EOL")
+        self.assertEqual(results[14]["remaining_shortfall"], "0")
+        self.assertIsNone(results[14]["refund_due_unrounded"])
+        self.assertEqual(results[15]["total_applied"], "0.000")
+
     def test_fulfilment_on_old_year_end_is_rejected_without_changing_report(self):
         commands = example()
         fulfil = dict(commands[14], on_date="2027-03-31")
