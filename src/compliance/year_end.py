@@ -145,6 +145,25 @@ class RecyclingYearHistory:
         if type(fy_start_year) is not int or fy_start_year not in self.records:
             raise ValueError("No closed recycling year exists for this FY")
         record = self.records[fy_start_year]
-        return {**record, **{name: [dict(entry) for entry in record[name]]
-                             for name in ("applications", "payments", "backfill_applications",
-                                          "deferred_applications", "rule_evaluations")}}
+        outstanding = record["ec_payable"] - record["ec_paid"]
+        if record["ec_payable"] == 0:
+            payment_status = "NO_EC_DUE_DEFERRED" if record["deferred"] else "NO_EC_DUE"
+        elif record["ec_paid"] == 0:
+            payment_status = "UNPAID"
+        elif outstanding > 0:
+            payment_status = "PARTIALLY_PAID"
+        else:
+            payment_status = "PAID"
+        return {**record, "ec_outstanding": outstanding, "payment_status": payment_status,
+                **{name: [dict(entry) for entry in record[name]]
+                   for name in ("applications", "payments", "backfill_applications",
+                                "deferred_applications", "rule_evaluations")}}
+
+    def get_history(self):
+        """Return caller-supplied prior flags and closed years in FY order."""
+        prior_years = [{"fy_start_year": year, **self.earlier[year]} for year in sorted(self.earlier)]
+        return {"pibo_id": self.pibo_id, "category": self.category,
+                "report_status": "PROVISIONAL_RECYCLING_HISTORY",
+                "prior_history_source": "CALLER_SUPPLIED",
+                "prior_history": prior_years,
+                "closed_years": [self.get_report(year) for year in sorted(self.records)]}

@@ -145,7 +145,7 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
         return get_company_overview(pibos[pibo_id], command["fy_start_year"], command["fy_number"],
                                     allocation_states, year_histories)
 
-    if action in ("INITIALIZE_RECYCLING_HISTORY", "CLOSE_RECYCLING_YEAR", "GET_RECYCLING_YEAR_REPORT",
+    if action in ("INITIALIZE_RECYCLING_HISTORY", "CLOSE_RECYCLING_YEAR", "GET_RECYCLING_YEAR_REPORT", "GET_RECYCLING_HISTORY",
                   "RECORD_EC_PAYMENT", "BACKFILL_RECYCLING_SHORTFALL", "FULFIL_DEFERRED_RECYCLING"):
         pibo_id = command["pibo_id"]
         category = command["category"]
@@ -166,6 +166,12 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
             return {"status": "history_initialized", "pibo_id": pibo_id, "category": category}
         if key not in year_histories:
             raise ValueError("Initialize prior recycling history before closing")
+        if action == "GET_RECYCLING_HISTORY":
+            result = year_histories[key].get_history()
+            result["closed_years"] = [
+                {name: str(value) if isinstance(value, Decimal) else value for name, value in report.items()}
+                for report in result["closed_years"]]
+            return result
         if action == "GET_RECYCLING_YEAR_REPORT":
             result = year_histories[key].get_report(command["fy_start_year"])
             return {name: str(value) if isinstance(value, Decimal) else value
