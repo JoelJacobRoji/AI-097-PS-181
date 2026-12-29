@@ -4,7 +4,7 @@ Plastic EPR Credit Compliance Engine for Team AI-097, problem statement PS-181. 
 
 ## Current runnable slice
 
-The provisional command runner can register PIBOs, record annual category-wise plastic quantities and calculate obligation targets using BR-01, BR-02 and BR-04. It can also calculate a recycling shortfall from a caller-supplied, already-verified applied total. A separate slice registers processors, records certificate quantities against annual capacity and checks certificate dates. It does not yet implement the full compliance engine. Commands and output are a temporary JSON-lines format, not the official sample format.
+The provisional command runner supports PIBO and processor registration, target calculations, limited certificate trading and allocation, recycling year-end calculations, and restricted fulfilment and refund examples. It does not yet implement the full compliance engine: in particular, Category I RC shortfalls and Category IV year-end remain unresolved, and final reporting is incomplete. Commands and output use a temporary JSON-lines format, not an official sample format.
 
 From the repository root, run:
 

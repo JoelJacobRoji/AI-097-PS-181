@@ -30,6 +30,8 @@ class PartialFulfilmentTests(unittest.TestCase):
         self.assertIsNone(partial["backfill_completed_on"])
         self.assertEqual(results[15]["unused_valid_tonnes"], "0.000")
         self.assertEqual((final["backfilled_tonnes"], final["remaining_shortfall"]), ("10.000", "0"))
+        self.assertEqual(results[9]["refunds_status"], "NOT_YET_CALCULATED")
+        self.assertEqual(final["refunds_status"], "PROVISIONAL_FULL_ONLY")
         self.assertEqual(final["refund_due_unrounded"], "45000.00")
         self.assertEqual(final["backfill_completed_on"], "2028-04-04")
         self.assertEqual([item["certificate_id"] for item in final["backfill_applications"]], ["C2", "C3"])

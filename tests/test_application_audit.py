@@ -21,7 +21,7 @@ class ApplicationAuditTests(unittest.TestCase):
                          [("C2", "20.000"), ("C1", "20.000")])
         self.assertEqual(output["applied"], "40.000")
         self.assertEqual(output["shortfall"], "0.000")
-        self.assertEqual(output["refunds_status"], "NOT_IMPLEMENTED")
+        self.assertEqual(output["refunds_status"], "NOT_YET_CALCULATED")
 
     def test_report_before_close_is_rejected(self):
         lines = [

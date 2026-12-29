@@ -128,7 +128,7 @@ class RecyclingYearHistory:
                   "backfill_completed_on": None,
                   "deferred_fulfilled_tonnes": Decimal("0"), "deferred_applications": [],
                   "deferred_fulfilled_on": None,
-                  "refunds_status": "NOT_IMPLEMENTED", "rule_ids_status": "PARTIAL",
+                  "refunds_status": "NOT_YET_CALCULATED", "rule_ids_status": "PARTIAL",
                   "rule_evaluations": rule_evaluations,
                   "unused_inventory_status": "NOT_CAPTURED",
                   "unused_inventory_date": None, "unused_valid_tonnes_total": None,

@@ -2,6 +2,21 @@
 
 Reviewed against the original PS-181 assignment on 29 December 2026. This is a preliminary audit of the current Python implementation, not a declaration that the whole assignment or the individual module is complete. The official sample files, expected outputs and organiser answers were not available for this review.
 
+## Audit outcome and priorities
+
+- **Implemented with qualifications:** the PIBO, target, shortfall, recycling year-end, EC, payment and limited fulfilment flows described below run together. The existing implementation uses explicit provisional policies where the brief is unclear.
+- **Do not present as final compliance:** Category I year-end remains open whenever RC is short. Category IV provides a caller-asserted estimate only. Neither case produces an actual closed-year EC result.
+- **Before submission:** integrate and review all modules; implement the complete per-PIBO/FY statement and all required rule-ID/error reporting; complete missing lifecycle, carry-forward and other flows; validate against the official format and files if received. Update decisions and retest when the organisers answer. The team must prepare the required design PDF, README, decision log and demo link for the 16 January 2027 deadline.
+- **Communication correction made during this audit:** a newly closed recycling report now says `refunds_status: NOT_YET_CALCULATED`, rather than `NOT_IMPLEMENTED`. A supported full back-fulfilment can later calculate a provisional refund; the initial label is not a claim that a refund will be payable.
+
+## Verification performed
+
+- `python -m unittest discover -s tests`: 261 team-created tests passed, including the listed edge-case coverage in `mandatory_edge_review.md` and the combined carry-forward/deferral and partial-refund examples.
+- `python -m learning.compliance_walkthrough`: the illustrative 60-tonne Category I target, 10-tonne shortfall and 75,000-rupee EC were reproduced. The example assumes applied tonnes and payment rather than verifying them.
+- `python -m src.main examples/multicategory_compliance.jsonl`: RC-first applied 30 tonnes to RC before 50 tonnes to Category I recycling; the resulting I and II recycling EC amounts were 50,000 and 37,500 rupees. The output explicitly remains incomplete for the company.
+
+These results provide evidence for the tested scenarios only. They do not validate the official file grammar, expected output, every rule interaction or organiser-specific interpretations.
+
 ## Rule-by-rule status
 
 | Area | Current implementation and evidence | Remaining work or qualification |
