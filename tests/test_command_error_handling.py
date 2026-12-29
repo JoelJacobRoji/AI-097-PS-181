@@ -56,6 +56,44 @@ class CommandErrorHandlingTests(unittest.TestCase):
         self.assertIn("already registered", stopped[-1]["error"])
         self.assertEqual(len(run_commands(lines)), 3)
 
+    def test_large_recorded_quantities_can_close_year_without_decimal_crash(self):
+        path = ROOT / "examples" / "recycling_year_end.jsonl"
+        commands = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()][:11]
+        for command in commands:
+            if command["command"] == "RECORD_QUANTITY":
+                command["tonnes"] = "9999999999999999999999999.999"
+        commands[-1]["request_deferral"] = False
+        commands.append({"command": "GET_RECYCLING_YEAR_REPORT", "pibo_id": "P1",
+                         "category": "II", "fy_start_year": 2026})
+        results = run_commands([json.dumps(command) for command in commands])
+        self.assertFalse(any("error" in item for item in results), results)
+        self.assertEqual(results[-1]["target"], "4000000000000000000000000.000")
+        self.assertEqual(results[-1]["shortfall"], "3999999999999999999999962.000")
+        self.assertEqual(results[-1]["ec_payable"], "29999999999999999999999715000")
+
+    def test_unrepresentable_trade_value_returns_error_and_allows_correction(self):
+        path = ROOT / "examples" / "recycling_year_end.jsonl"
+        commands = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()][:9]
+        bad_trade = dict(commands[-1], trade_value="1e1000010")
+        results = run_commands([json.dumps(command) for command in commands[:-1] + [bad_trade, commands[-1]]])
+        self.assertEqual(results[-2]["error"], "Decimal calculation could not be completed")
+        self.assertEqual(results[-1]["status"], "TRANSFERRED")
+
+    def test_large_number_error_does_not_record_an_invalid_quantity(self):
+        commands = [
+            {"command": "REGISTER_PIBO", "id": "P1", "name": "Example", "type": "Producer"},
+            {"command": "RECORD_QUANTITY", "pibo_id": "P1", "fy_start_year": 2025,
+             "category": "II", "tonnes": "1e30"},
+            {"command": "RECORD_QUANTITY", "pibo_id": "P1", "fy_start_year": 2025,
+             "category": "II", "tonnes": "100"},
+            {"command": "CALCULATE_OBLIGATIONS", "pibo_id": "P1", "fy_start_year": 2026,
+             "category": "II", "fy_number": 1},
+        ]
+        results = run_commands([json.dumps(command) for command in commands])
+        self.assertIn("too large", results[1]["error"])
+        self.assertEqual(results[2]["status"], "recorded")
+        self.assertEqual(results[3]["recycling"], "30.000")
+
 
 if __name__ == "__main__":
     unittest.main()

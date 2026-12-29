@@ -1,6 +1,6 @@
 """PIBO details and annual category-wise plastic quantities."""
 
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 
 
 class Pibo:
@@ -30,7 +30,9 @@ class Pibo:
         if not tonnes.is_finite() or tonnes < 0:
             raise ValueError("Quantity must be finite and non-negative")
         try:
-            stored = tonnes.quantize(Decimal("0.001"))
+            with localcontext() as context:
+                context.prec = 28
+                stored = tonnes.quantize(Decimal("0.001"))
         except InvalidOperation as exc:
             raise ValueError("Quantity is too large to record") from exc
         if stored != tonnes:

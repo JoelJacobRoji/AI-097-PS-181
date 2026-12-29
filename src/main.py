@@ -3,7 +3,7 @@
 import argparse
 import json
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, DecimalException, localcontext
 
 from src.certificates.allocation import allocate_category_i, allocate_category_ii, allocate_category_iii
 from src.certificates.processor import Processor
@@ -283,9 +283,15 @@ def run_commands(lines, stop_on_error=False):
             continue
         try:
             command = json.loads(line)
-            result = execute_command(command, pibos, processors, certificates, allocation_states, year_histories)
+            # Leave enough precision for stored kg-precision quantities and EC.
+            # The local context does not change Decimal settings outside this command.
+            with localcontext() as context:
+                context.prec = 50
+                result = execute_command(command, pibos, processors, certificates, allocation_states, year_histories)
         except json.JSONDecodeError:
             result = {"error": "Invalid JSON"}
+        except DecimalException:
+            result = {"error": "Decimal calculation could not be completed"}
         except KeyError as exc:
             result = {"error": "Missing field: " + str(exc.args[0])}
         except ValueError as exc:

@@ -1,7 +1,7 @@
 """Processor capacity and certificate issuance for an in-memory run."""
 
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 
 
 def _tonnes(value, allow_zero):
@@ -14,7 +14,9 @@ def _tonnes(value, allow_zero):
     if not quantity.is_finite() or quantity < 0 or (quantity == 0 and not allow_zero):
         raise ValueError("Tonnes must be finite and positive" if not allow_zero else "Tonnes must be finite and non-negative")
     try:
-        recorded = quantity.quantize(Decimal("0.001"))
+        with localcontext() as context:
+            context.prec = 28
+            recorded = quantity.quantize(Decimal("0.001"))
     except InvalidOperation as exc:
         raise ValueError("Tonnes are too large") from exc
     if recorded != quantity:

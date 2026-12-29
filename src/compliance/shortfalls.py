@@ -1,6 +1,6 @@
 """Calculate shortfalls from quantities asserted as verified by the caller."""
 
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 
 from src.compliance.obligations import calculate_category_obligations
 
@@ -16,7 +16,9 @@ def _applied_tonnes(applied_tonnes):
     if not applied.is_finite() or applied < 0:
         raise ValueError("Applied tonnes must be finite and non-negative")
     try:
-        applied_kg = applied.quantize(Decimal("0.001"))
+        with localcontext() as context:
+            context.prec = 28
+            applied_kg = applied.quantize(Decimal("0.001"))
     except InvalidOperation as exc:
         raise ValueError("Applied tonnes are too large") from exc
     if applied_kg != applied:
