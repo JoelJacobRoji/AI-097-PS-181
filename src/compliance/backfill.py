@@ -1,9 +1,10 @@
-"""Limited, provisional payment and full recycling back-fulfilment."""
+"""Limited, provisional payment and recycling shortfall fulfilment."""
 
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from src.compliance.refunds import calculate_full_shortfall_refund
+from src.compliance.shortfalls import _applied_tonnes
 
 
 def _check_event(history, year, on_date, allocation_states):
@@ -63,7 +64,7 @@ def _plan_fulfilment(history, year, on_date, certificates, needed):
         if needed == 0:
             break
     if needed > 0:
-        raise ValueError("Insufficient eligible certificates for full fulfilment")
+        raise ValueError("Insufficient eligible certificates for requested fulfilment")
     return plan
 
 
@@ -77,11 +78,24 @@ def _apply_fulfilment(plan, on_date, applications):
             "rc_flag": cert.rc_flag, "tonnes": str(amount), "applied_on": on_date.isoformat()})
 
 
-def backfill_recycling(history, year, on_date, certificates, allocation_states):
-    """Fully settle a supported paid recycling shortfall with recycling certificates.
+def _requested_amount(remaining, requested_tonnes):
+    if requested_tonnes is None:
+        return remaining
+    amount = _applied_tonnes(requested_tonnes)
+    if amount <= 0:
+        raise ValueError("Requested fulfilment tonnes must be positive")
+    if amount > remaining:
+        raise ValueError("Requested fulfilment tonnes cannot exceed the remaining shortfall")
+    return amount
+
+
+def backfill_recycling(history, year, on_date, certificates, allocation_states, requested_tonnes=None):
+    """Fulfil some or all of a supported paid recycling shortfall.
 
     All eligibility checks and refund calculation happen before any tonnes
-    are changed. Partial fulfilment and prior-FY certificates are unsupported.
+    are changed. A refund is calculated only after full fulfilment, using the
+    completion date as a provisional interpretation. Prior-FY certificates
+    are unsupported.
     """
     record, state = _check_event(history, year, on_date, allocation_states)
     if history.category not in ("I", "II", "III"):
@@ -90,23 +104,33 @@ def backfill_recycling(history, year, on_date, certificates, allocation_states):
         raise ValueError("There is no remaining shortfall to back-fulfil")
     if record["ec_payable"] <= 0 or record["ec_paid"] != record["ec_payable"]:
         raise ValueError("Full EC payment must be recorded before back-fulfilment")
-    refund = calculate_full_shortfall_refund(record["ec_paid"], date(year + 1, 3, 31), on_date)
-    plan = _plan_fulfilment(history, year, on_date, certificates, record["remaining_shortfall"])
+    amount = _requested_amount(record["remaining_shortfall"], requested_tonnes)
+    completes_shortfall = amount == record["remaining_shortfall"]
+    refund = (calculate_full_shortfall_refund(record["ec_paid"], date(year + 1, 3, 31), on_date)
+              if completes_shortfall else None)
+    plan = _plan_fulfilment(history, year, on_date, certificates, amount)
     _apply_fulfilment(plan, on_date, record["backfill_applications"])
-    record["backfilled_tonnes"] = record["remaining_shortfall"]
-    record["remaining_shortfall"] = Decimal("0")
-    record["refund_due_unrounded"] = refund
-    record["refunds_status"] = "PROVISIONAL_FULL_ONLY"
-    record["rule_evaluations"].append({"rule_id": "BR-11", "event": "FULL_BACKFILL_REFUND",
-                                       "outcome": "CALCULATED", "on_date": on_date.isoformat()})
+    record["backfilled_tonnes"] += amount
+    record["remaining_shortfall"] -= amount
+    if completes_shortfall:
+        record["remaining_shortfall"] = Decimal("0")
+        record["refund_due_unrounded"] = refund
+        record["refunds_status"] = "PROVISIONAL_FULL_ONLY"
+        record["backfill_completed_on"] = on_date.isoformat()
+        event, outcome = "FULL_BACKFILL_REFUND", "CALCULATED"
+    else:
+        record["refunds_status"] = "PENDING_FULL_FULFILMENT"
+        event, outcome = "PARTIAL_BACKFILL", "RECORDED_NO_REFUND"
+    record["rule_evaluations"].append({"rule_id": "BR-11", "event": event,
+                                       "outcome": outcome, "on_date": on_date.isoformat()})
     state["last_date"] = on_date
     return history.get_report(year)
 
 
-def fulfil_deferred_recycling(history, year, on_date, certificates, allocation_states):
-    """Fully fulfil a deferred shortfall with eligible later certificates.
+def fulfil_deferred_recycling(history, year, on_date, certificates, allocation_states, requested_tonnes=None):
+    """Fulfil some or all of a deferred shortfall with eligible later certificates.
 
-    The permitted certificates and full-only restriction are provisional.
+    The permitted certificates and partial-fulfilment handling are provisional.
     The assignment does not specify a fulfilment deadline for deferrals here.
     """
     record, state = _check_event(history, year, on_date, allocation_states)
@@ -114,12 +138,18 @@ def fulfil_deferred_recycling(history, year, on_date, certificates, allocation_s
         raise ValueError("Only a deferred recycling shortfall can use this operation")
     if record["remaining_shortfall"] <= 0:
         raise ValueError("There is no remaining deferred shortfall")
-    plan = _plan_fulfilment(history, year, on_date, certificates, record["remaining_shortfall"])
+    amount = _requested_amount(record["remaining_shortfall"], requested_tonnes)
+    plan = _plan_fulfilment(history, year, on_date, certificates, amount)
     _apply_fulfilment(plan, on_date, record["deferred_applications"])
-    record["deferred_fulfilled_tonnes"] = record["remaining_shortfall"]
-    record["remaining_shortfall"] = Decimal("0")
-    record["deferred_fulfilled_on"] = on_date.isoformat()
+    record["deferred_fulfilled_tonnes"] += amount
+    record["remaining_shortfall"] -= amount
+    if record["remaining_shortfall"] == 0:
+        record["remaining_shortfall"] = Decimal("0")
+        record["deferred_fulfilled_on"] = on_date.isoformat()
+        outcome = "FULLY_FULFILLED"
+    else:
+        outcome = "PARTIALLY_FULFILLED"
     record["rule_evaluations"].append({"rule_id": "BR-09", "event": "DEFERRED_FULFILMENT",
-                                       "outcome": "FULLY_FULFILLED", "on_date": on_date.isoformat()})
+                                       "outcome": outcome, "on_date": on_date.isoformat()})
     state["last_date"] = on_date
     return history.get_report(year)

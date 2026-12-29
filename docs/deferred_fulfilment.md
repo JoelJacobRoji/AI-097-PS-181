@@ -8,7 +8,7 @@ This operation is separate from paid-EC back-fulfilment: it does not record a pa
 
 ## Provisional scope
 
-- The operation handles only a fully deferred Category I, II or III recycling shortfall, after the old FY ends. Partial fulfilment is not supported. Category I year-end is available only when its RC obligation is already met.
-- For now it accepts owned, available, valid same-category recycling certificates generated in the FY of fulfilment. Category I RC certificates, Category III EOL certificates, previous-FY certificates and cross-category substitution are excluded until their interaction with deferred obligations is clarified. The full plan is checked before any certificate tonnes change.
-- The brief does not specify a fulfilment deadline for a deferred shortfall. This provisional operation does not impose a deadline or calculate later penalties. Those details, eligibility and partial fulfilment require clarification before the flow can be considered complete.
+- The operation handles only a deferred Category I, II or III recycling shortfall, after the old FY ends. It can record partial progress using the optional `tonnes` field; see `partial_fulfilment.md`. Category I year-end is available only when its RC obligation is already met.
+- For now it accepts owned, available, valid same-category recycling certificates generated in the FY of fulfilment. Category I RC certificates, Category III EOL certificates, previous-FY certificates and cross-category substitution are excluded until their interaction with deferred obligations is clarified. The plan for the requested quantity is checked before any certificate tonnes change.
+- The brief does not specify a fulfilment deadline for a deferred shortfall. This provisional operation does not impose a deadline or calculate later penalties. Those details, eligibility and partial fulfilment treatment require clarification before the flow can be considered complete.
 - The existing rolling three-FY deferral interpretation is provisional. Category IV fulfilment, official error IDs, official output and persistence remain unimplemented.

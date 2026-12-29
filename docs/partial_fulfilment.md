@@ -1,0 +1,15 @@
+# Provisional partial shortfall fulfilment
+
+Run `python -m src.main examples/partial_backfill.jsonl`. This uses fictional data and a provisional command format.
+
+The example has a 10-tonne Category II shortfall and ₹75,000 recorded as EC paid. A later certificate supplies 4 tonnes, leaving 6 tonnes outstanding. The certificate's 4 tonnes are marked applied and cannot also meet the current year's obligation. At this point the programme records progress but **does not calculate a refund**.
+
+A second certificate supplies the remaining 6 tonnes after the first anniversary but within two years of the original FY end. As a provisional interpretation, the programme uses the date the entire shortfall is fulfilled to choose the refund bracket for the whole EC paid: ₹75,000 × 60% = ₹45,000, unrounded. Whether partial fulfilment should instead receive proportionate refunds, and how dates should be treated, still requires organiser clarification.
+
+## Commands and records
+
+Both `BACKFILL_RECYCLING_SHORTFALL` and `FULFIL_DEFERRED_RECYCLING` accept an optional `tonnes` decimal string with up to three decimal places. A positive value fulfils that amount if enough eligible certificate tonnes exist. Omit `tonnes` to fulfil the entire remaining shortfall, which preserves the previous command behaviour. A zero, negative, over-remaining, invalid or unavailable amount is rejected before certificate balances change.
+
+For a paid shortfall, full EC payment must already be recorded. Until all tonnes are fulfilled, `refund_due_unrounded` and `backfill_completed_on` remain null and `refunds_status` is `PENDING_FULL_FULFILMENT`. On completion the report records the date and a provisional unrounded refund. Repeated completion is rejected. For a deferred shortfall, partial progress is tracked separately and no EC refund is calculated. The original year-end shortfall remains in the historical report.
+
+This supports only the same restricted certificate subset as the existing full flows: same-category, currently valid recycling certificates generated in the FY of fulfilment, with Category I RC and Category III EOL excluded. Category I year-end still requires the RC target to be met. Deferred deadlines and penalties, partial-refund treatment, certificate eligibility, rounding and official output remain unresolved. The programme does not transfer money or provide a final compliance statement.

@@ -125,6 +125,7 @@ class RecyclingYearHistory:
                   "ec_paid": Decimal("0"), "payments": [],
                   "backfilled_tonnes": Decimal("0"), "remaining_shortfall": shortfall,
                   "backfill_applications": [], "refund_due_unrounded": None,
+                  "backfill_completed_on": None,
                   "deferred_fulfilled_tonnes": Decimal("0"), "deferred_applications": [],
                   "deferred_fulfilled_on": None,
                   "refunds_status": "NOT_IMPLEMENTED", "rule_ids_status": "PARTIAL",

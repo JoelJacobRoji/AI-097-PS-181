@@ -124,6 +124,14 @@ python -m src.main examples/category_i_year_end.jsonl
 
 This records simulated EC payment and calculates an unrounded refund due after a full eligible back-fulfilment. It does not transfer money. The restrictions and unresolved questions are described in `docs/recycling_backfill.md`.
 
+To see provisional partial progress across two financial years, run:
+
+```text
+python -m src.main examples/partial_backfill.jsonl
+```
+
+The example calculates a refund only when the entire shortfall is fulfilled, using the completion date. This treatment awaits clarification; see `docs/partial_fulfilment.md`.
+
 For the limited full fulfilment of a deferred recycling shortfall, run:
 
 ```text

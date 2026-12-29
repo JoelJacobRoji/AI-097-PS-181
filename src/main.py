@@ -179,11 +179,15 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
             result = record_ec_payment(history, command["fy_start_year"], on_date,
                                        command["amount"], allocation_states)
         elif action == "BACKFILL_RECYCLING_SHORTFALL":
+            if "tonnes" in command and command["tonnes"] is None:
+                raise ValueError("Requested fulfilment tonnes must be a decimal string")
             result = backfill_recycling(history, command["fy_start_year"], on_date,
-                                        certificates, allocation_states)
+                                        certificates, allocation_states, command.get("tonnes"))
         elif action == "FULFIL_DEFERRED_RECYCLING":
+            if "tonnes" in command and command["tonnes"] is None:
+                raise ValueError("Requested fulfilment tonnes must be a decimal string")
             result = fulfil_deferred_recycling(history, command["fy_start_year"], on_date,
-                                               certificates, allocation_states)
+                                               certificates, allocation_states, command.get("tonnes"))
         else:
             result = history.close_year(pibos[pibo_id], command["fy_start_year"], on_date,
                                         command["request_deferral"], allocation_states)
