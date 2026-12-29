@@ -106,6 +106,14 @@ python -m src.main examples/category_i_year_end.jsonl
 
 This records simulated EC payment and calculates an unrounded refund due after a full eligible back-fulfilment. It does not transfer money. The restrictions and unresolved questions are described in `docs/recycling_backfill.md`.
 
+For the limited full fulfilment of a deferred recycling shortfall, run:
+
+```text
+python -m src.main examples/deferred_fulfilment.jsonl
+```
+
+This provisional operation does not infer a fulfilment deadline or later penalty; see `docs/deferred_fulfilment.md`.
+
 To inspect a certificate's valid, invalid, applied and unused quantities, run:
 
 ```text
@@ -147,4 +155,4 @@ python -m unittest discover -s tests -v
 
 ## Current limits
 
-Records live only for the duration of a command-file run. Allocation beyond the limited Category I, II and III slices, certificate revocation, partial transfers, Category I year-end with an RC shortfall, Category IV year-end processing, deferred shortfall fulfilment, broader refund scenarios, complete rule-ID reporting and final compliance statements are not yet connected. Several rule interpretations, FY numbering, rounding details and the official input/output format remain pending clarification. See the notes in `docs/`.
+Records live only for the duration of a command-file run. Allocation beyond the limited Category I, II and III slices, certificate revocation, partial transfers, Category I year-end with an RC shortfall, Category IV year-end processing, broader deferred-fulfilment and refund scenarios, complete rule-ID reporting and final compliance statements are not yet connected. Several rule interpretations, FY numbering, rounding details and the official input/output format remain pending clarification. See the notes in `docs/`.

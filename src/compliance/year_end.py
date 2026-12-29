@@ -138,6 +138,8 @@ class RecyclingYearHistory:
                   "ec_paid": Decimal("0"), "payments": [],
                   "backfilled_tonnes": Decimal("0"), "remaining_shortfall": shortfall,
                   "backfill_applications": [], "refund_due_unrounded": None,
+                  "deferred_fulfilled_tonnes": Decimal("0"), "deferred_applications": [],
+                  "deferred_fulfilled_on": None,
                   "refunds_status": "NOT_IMPLEMENTED", "rule_ids_status": "PARTIAL",
                   "rule_evaluations": rule_evaluations,
                   "carry_forward_surplus_status": "NOT_IMPLEMENTED"}
@@ -156,4 +158,5 @@ class RecyclingYearHistory:
             raise ValueError("No closed recycling year exists for this FY")
         record = self.records[fy_start_year]
         return {**record, **{name: [dict(entry) for entry in record[name]]
-                             for name in ("applications", "payments", "backfill_applications", "rule_evaluations")}}
+                             for name in ("applications", "payments", "backfill_applications",
+                                          "deferred_applications", "rule_evaluations")}}

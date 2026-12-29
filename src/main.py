@@ -8,7 +8,7 @@ from decimal import Decimal
 from src.certificates.allocation import allocate_category_i, allocate_category_ii, allocate_category_iii
 from src.certificates.processor import Processor
 from src.certificates.trading import transfer_certificate
-from src.compliance.backfill import backfill_recycling, record_ec_payment
+from src.compliance.backfill import backfill_recycling, fulfil_deferred_recycling, record_ec_payment
 from src.compliance.category_i_report import get_category_i_report
 from src.compliance.company_overview import get_company_overview
 from src.compliance.obligations import calculate_category_obligations
@@ -144,7 +144,7 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
                                     allocation_states, year_histories)
 
     if action in ("INITIALIZE_RECYCLING_HISTORY", "CLOSE_RECYCLING_YEAR", "GET_RECYCLING_YEAR_REPORT",
-                  "RECORD_EC_PAYMENT", "BACKFILL_RECYCLING_SHORTFALL"):
+                  "RECORD_EC_PAYMENT", "BACKFILL_RECYCLING_SHORTFALL", "FULFIL_DEFERRED_RECYCLING"):
         pibo_id = command["pibo_id"]
         category = command["category"]
         if not isinstance(pibo_id, str) or pibo_id not in pibos:
@@ -179,6 +179,9 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
         elif action == "BACKFILL_RECYCLING_SHORTFALL":
             result = backfill_recycling(history, command["fy_start_year"], on_date,
                                         certificates, allocation_states)
+        elif action == "FULFIL_DEFERRED_RECYCLING":
+            result = fulfil_deferred_recycling(history, command["fy_start_year"], on_date,
+                                               certificates, allocation_states)
         else:
             result = history.close_year(pibos[pibo_id], command["fy_start_year"], on_date,
                                         command["request_deferral"], allocation_states)

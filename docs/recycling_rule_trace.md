@@ -17,6 +17,7 @@ Each successfully closed Category I, II or III recycling year contains `rule_eva
 - `BR-03`, `EOL_LIMIT_CHECK`: Category III allocation checked the EOL limit for a particular EOL certificate. Its ID is included.
 
 - `BR-09`, `DEFERRAL_CHECK`: the program checked the shortfall deferral conditions. The outcome explains whether deferral was granted, not requested or unavailable. The check runs even if deferral is not requested.
+- `BR-09`, `DEFERRED_FULFILMENT`: the supported full fulfilment of a previously deferred recycling shortfall completed. Its certificate records appear separately in `deferred_applications`.
 - `BR-10`, `EC_CALCULATION`: the program calculated EC when the shortfall was not deferred. The calculated EC can be zero.
 - `BR-11`, `FULL_BACKFILL_REFUND`: the supported full back-fulfilment completed and the program calculated an unrounded refund due. Recording a payment alone does not add this entry.
 
