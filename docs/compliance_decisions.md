@@ -5,7 +5,7 @@ These are implementation choices, not organiser confirmations. Review and update
 | Topic | Current behaviour | Reason and follow-up |
 | --- | --- | --- |
 | Earlier FY history | Average the immediately preceding two years if both are recorded; otherwise use the latest earlier quantity; reject no history. | The brief does not specify gaps or no history. Confirm both cases. |
-| Recorded zero | Count zero as an actual quantity; it is distinct from missing data. | This differs from an earlier learning-discussion answer. Confirm the team's intended interpretation and then check with the organisers if needed. |
+| Recorded zero | Count zero as an actual quantity; it is distinct from missing data. | Joel confirmed that zero means no plastic was produced in that FY and must not be ignored. For 0 and 100 tonnes, the base is 50 tonnes. |
 | Target rounding and FY1 | Round calculated tonne targets half-up to three decimals; caller supplies the FY number. | The target rounding policy and mapping of FY1 are not specified. |
 | Category IV | Calculate the 100% composting target from the current BR-01 base. A supplied verified quantity is explicitly caller-asserted and not checked. | The target base and acceptable proof of composting need clarification. No Category IV certificate fulfilment or year-end EC is inferred. |
 | Carry-forward | Treat prior-FY generated certificate tonnes as carried and apply the provisional cap rounded down to kg precision. | Whether acquisition date and ownership affect surplus, and the rounding convention, need clarification. A verified surplus inventory is not yet implemented. |

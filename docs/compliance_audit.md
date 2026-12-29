@@ -6,7 +6,7 @@ Reviewed against the original PS-181 assignment on 29 December 2026. This is a p
 
 | Area | Current implementation and evidence | Remaining work or qualification |
 | --- | --- | --- |
-| PIBO and BR-01 | Category-wise quantities and target bases are supported. Tests include one earlier FY and historical-record consistency (`test_obligations.py`, `test_target_base.py`, `test_quantity_consistency.py`). | Empty history is rejected; gaps use a provisional fallback. A recorded zero is currently counted as a real quantity, but this needs to be reconciled with the earlier learning discussion. Rounding is provisional. |
+| PIBO and BR-01 | Category-wise quantities and target bases are supported. Tests include one earlier FY and historical-record consistency (`test_obligations.py`, `test_target_base.py`, `test_quantity_consistency.py`). Joel confirmed that a recorded zero is a real year with no production and must be counted. | Empty history is rejected; gaps use a provisional fallback. Rounding is provisional. |
 | BR-02 | Recycling rates and caps for I-III and a provisional IV composting target are calculated (`test_recycling_targets.py`). | FY1's calendar mapping, Category IV target base and some rounding choices are unconfirmed. |
 | BR-04 | The current-FY Category I RC target and RC-first allocation are implemented and tested (`test_recycled_content.py`, `test_category_i_allocation.py`). | The effect of an RC shortfall on EC is unresolved. Category I year-end is rejected if RC is unmet. |
 | BR-09 | The numerical limits, provisional rolling-window deferral, limited carry-forward allocation and full deferred fulfilment are exercised (`test_carry_forward.py`, `test_year_end.py`, `test_deferred_fulfilment.py`). | The system does not produce a confirmed year-end surplus inventory. Previous-FY generation is provisionally treated as carry-forward regardless of when ownership was acquired. Deferred fulfilment is full-only, with restricted certificate eligibility and no inferred deadline or late penalty. |
@@ -26,4 +26,4 @@ Reviewed against the original PS-181 assignment on 29 December 2026. This is a p
 
 ## Next audit steps
 
-Resolve the recorded-zero interpretation with the team; revisit all provisional decisions when authoritative clarification arrives; test the complete multi-category interaction, official examples and expected output when available; and practise explaining and modifying the compliance code. A final audit must be repeated after integration and unresolved rule decisions are addressed.
+Revisit all provisional decisions when authoritative clarification arrives; test the complete multi-category interaction, official examples and expected output when available; and practise explaining and modifying the compliance code. A final audit must be repeated after integration and unresolved rule decisions are addressed.
