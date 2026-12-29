@@ -92,6 +92,14 @@ python -m src.main examples/unused_inventory.jsonl
 
 Unused at year end does not by itself mean eligible to carry forward; see `docs/unused_inventory.md`.
 
+To preview the next year's cap against a captured inventory, run:
+
+```text
+python -m src.main examples/carry_forward_preview.jsonl
+```
+
+The preview is not a certificate allocation or a live availability check. See `docs/carry_forward_preview.md`.
+
 For the limited Category I RC-first allocation flow, run:
 
 ```text

@@ -10,6 +10,7 @@ from src.certificates.processor import Processor
 from src.certificates.trading import transfer_certificate
 from src.compliance.backfill import backfill_recycling, fulfil_deferred_recycling, record_ec_payment
 from src.compliance.category_i_report import get_category_i_report
+from src.compliance.carry_forward_preview import preview_carry_forward
 from src.compliance.company_overview import get_company_overview
 from src.compliance.composting_estimate import estimate_composting_compliance
 from src.compliance.obligations import calculate_category_obligations
@@ -148,7 +149,7 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
 
     if action in ("INITIALIZE_RECYCLING_HISTORY", "CLOSE_RECYCLING_YEAR", "GET_RECYCLING_YEAR_REPORT", "GET_RECYCLING_HISTORY",
                   "RECORD_EC_PAYMENT", "BACKFILL_RECYCLING_SHORTFALL", "FULFIL_DEFERRED_RECYCLING",
-                  "SNAPSHOT_UNUSED_CERTIFICATES"):
+                  "SNAPSHOT_UNUSED_CERTIFICATES", "PREVIEW_CARRY_FORWARD"):
         pibo_id = command["pibo_id"]
         category = command["category"]
         if not isinstance(pibo_id, str) or pibo_id not in pibos:
@@ -168,6 +169,11 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
             return {"status": "history_initialized", "pibo_id": pibo_id, "category": category}
         if key not in year_histories:
             raise ValueError("Initialize prior recycling history before closing")
+        if action == "PREVIEW_CARRY_FORWARD":
+            result = preview_carry_forward(pibos[pibo_id], year_histories[key], command["fy_start_year"],
+                                           command["next_fy_number"], allocation_states)
+            return {name: str(value) if isinstance(value, Decimal) else value
+                    for name, value in result.items()}
         if action == "GET_RECYCLING_HISTORY":
             result = year_histories[key].get_history()
             result["closed_years"] = [
