@@ -13,6 +13,7 @@ from src.compliance.category_i_report import get_category_i_report
 from src.compliance.company_overview import get_company_overview
 from src.compliance.obligations import calculate_category_obligations
 from src.compliance.pibo import Pibo
+from src.compliance.records import record_quantity_safely
 from src.compliance.shortfalls import calculate_composting_shortfall, calculate_recycling_shortfall
 from src.compliance.year_end import RecyclingYearHistory
 
@@ -212,7 +213,8 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
     pibo = pibos[pibo_id]
 
     if action == "RECORD_QUANTITY":
-        pibo.record_quantity(command["fy_start_year"], command["category"], command["tonnes"])
+        record_quantity_safely(pibo, command["fy_start_year"], command["category"],
+                               command["tonnes"], allocation_states)
         return {"status": "recorded", "pibo_id": pibo_id}
 
     if action == "CALCULATE_COMPOSTING_SHORTFALL":

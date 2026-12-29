@@ -14,6 +14,8 @@ python -m src.main examples/obligations.jsonl
 
 The example uses a fictional PIBO. For Category I in FY 2026-27, its two prior quantities of 100 and 120 tonnes give a target base of 110.000 tonnes. With FY2's 60% recycling rate, the recycling target is 66.000 tonnes. The current-year quantity of 200 tonnes produces a separate RC obligation of 60.000 tonnes.
 
+The runner also protects existing allocated obligations from later quantity records that would change their target base or targets. The illustrative rejected command is in `examples/quantity_consistency.jsonl`; see `docs/quantity_consistency.md`.
+
 To run the illustrative shortfall example:
 
 ```text
