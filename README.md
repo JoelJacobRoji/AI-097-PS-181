@@ -22,6 +22,14 @@ python -m src.main examples/recycling_shortfall.jsonl
 
 The example supplies 30.000 tonnes as an assumed already-verified applied total; the program does not verify that figure. For the 40.000-tonne Category II recycling target, the resulting recycling shortfall is 10.000 tonnes. See `docs/recycling_shortfall.md` for its limits.
 
+For a Category IV composting shortfall calculated from a caller-asserted quantity, run:
+
+```text
+python -m src.main examples/composting_shortfall.jsonl
+```
+
+The program does not verify that quantity or determine which certificate proves composting. See `docs/composting_shortfall.md`.
+
 To see the processor capacity and certificate date example, run:
 
 ```text

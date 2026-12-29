@@ -13,7 +13,7 @@ from src.compliance.category_i_report import get_category_i_report
 from src.compliance.company_overview import get_company_overview
 from src.compliance.obligations import calculate_category_obligations
 from src.compliance.pibo import Pibo
-from src.compliance.shortfalls import calculate_recycling_shortfall
+from src.compliance.shortfalls import calculate_composting_shortfall, calculate_recycling_shortfall
 from src.compliance.year_end import RecyclingYearHistory
 
 
@@ -203,7 +203,8 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
         return allocate(pibos[pibo_id], certificates, command["fy_start_year"],
                         command["fy_number"], on_date, allocation_states)
 
-    if action not in ("RECORD_QUANTITY", "CALCULATE_OBLIGATIONS", "CALCULATE_RECYCLING_SHORTFALL"):
+    if action not in ("RECORD_QUANTITY", "CALCULATE_OBLIGATIONS", "CALCULATE_RECYCLING_SHORTFALL",
+                      "CALCULATE_COMPOSTING_SHORTFALL"):
         raise ValueError("Unknown command")
     pibo_id = command["pibo_id"]
     if not isinstance(pibo_id, str) or pibo_id not in pibos:
@@ -214,7 +215,10 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
         pibo.record_quantity(command["fy_start_year"], command["category"], command["tonnes"])
         return {"status": "recorded", "pibo_id": pibo_id}
 
-    if action == "CALCULATE_RECYCLING_SHORTFALL":
+    if action == "CALCULATE_COMPOSTING_SHORTFALL":
+        result = calculate_composting_shortfall(pibo, command["fy_start_year"], command["fy_number"],
+                                                command["caller_verified_tonnes"])
+    elif action == "CALCULATE_RECYCLING_SHORTFALL":
         result = calculate_recycling_shortfall(
             pibo, command["fy_start_year"], command["fy_number"],
             command["category"], command["verified_applied_tonnes"]
