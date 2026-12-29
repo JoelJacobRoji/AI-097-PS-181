@@ -166,3 +166,7 @@ python -m unittest discover -s tests -v
 ## Current limits
 
 Records live only for the duration of a command-file run. Allocation beyond the limited Category I, II and III slices, certificate revocation, partial transfers, Category I year-end with an RC shortfall, Category IV year-end processing, broader deferred-fulfilment and refund scenarios, complete rule-ID reporting and final compliance statements are not yet connected. Several rule interpretations, FY numbering, rounding details and the official input/output format remain pending clarification. See the notes in `docs/`.
+
+For the preliminary PIBO/compliance review and its provisional decisions, see `docs/compliance_audit.md` and `docs/compliance_decisions.md`. They are not a final project audit or the complete team decision log.
+
+For a worked RC-first and EC example across Categories I and II, see `docs/multicategory_example.md` and run `python -m src.main examples/multicategory_compliance.jsonl`.

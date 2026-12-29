@@ -1,0 +1,29 @@
+# Preliminary PIBO and compliance audit
+
+Reviewed against the original PS-181 assignment on 29 December 2026. This is a preliminary audit of the current Python implementation, not a declaration that the whole assignment or the individual module is complete. The official sample files, expected outputs and organiser answers were not available for this review.
+
+## Rule-by-rule status
+
+| Area | Current implementation and evidence | Remaining work or qualification |
+| --- | --- | --- |
+| PIBO and BR-01 | Category-wise quantities and target bases are supported. Tests include one earlier FY and historical-record consistency (`test_obligations.py`, `test_target_base.py`, `test_quantity_consistency.py`). | Empty history is rejected; gaps use a provisional fallback. A recorded zero is currently counted as a real quantity, but this needs to be reconciled with the earlier learning discussion. Rounding is provisional. |
+| BR-02 | Recycling rates and caps for I-III and a provisional IV composting target are calculated (`test_recycling_targets.py`). | FY1's calendar mapping, Category IV target base and some rounding choices are unconfirmed. |
+| BR-04 | The current-FY Category I RC target and RC-first allocation are implemented and tested (`test_recycled_content.py`, `test_category_i_allocation.py`). | The effect of an RC shortfall on EC is unresolved. Category I year-end is rejected if RC is unmet. |
+| BR-09 | The numerical limits, provisional rolling-window deferral, limited carry-forward allocation and full deferred fulfilment are exercised (`test_carry_forward.py`, `test_year_end.py`, `test_deferred_fulfilment.py`). | The system does not produce a confirmed year-end surplus inventory. Previous-FY generation is provisionally treated as carry-forward regardless of when ownership was acquired. Deferred fulfilment is full-only, with restricted certificate eligibility and no inferred deadline or late penalty. |
+| BR-10 | Category rates, history multipliers and half-up rupee rounding are tested (`test_environmental_compensation.py`). Year-end EC is connected for II/III and I when RC is met (`test_year_end.py`, `test_category_i_year_end.py`). | Category I with an RC shortfall and Category IV year-end EC are not connected. Previous-history booleans must be supplied; missing history is not silently treated as no shortfall. |
+| BR-11 | Full paid recycling back-fulfilment is supported for I-III within the documented restrictions. The exact one-year anniversary is exercised end to end (`test_refunds.py`, `test_backfill_flow.py`, `test_category_i_year_end.py`). | Anniversary inclusivity is provisional. Partial fulfilment, earlier-FY certificates and other excluded certificate cases are not implemented; refund rounding is unconfirmed. |
+| Category IV fulfilment | A shortfall can be calculated from an explicitly caller-asserted, unverified composting quantity (`test_composting_shortfall.py`). | The program cannot determine what certificate proves Category IV composting, validate that quantity, close its year or calculate its actual compliance. |
+
+## Integration and evidence limits
+
+- Tests use team-created examples; passing them does not establish correctness against official data or hidden tests.
+- `multicategory_compliance.jsonl` and `test_multicategory_compliance.py` exercise RC-first allocation and EC across Categories I and II; `multicategory_example.md` explains the calculation. This is a limited scenario, not a complete integration audit.
+- Records exist only for one command-file run. The JSON-lines command grammar and output are provisional.
+- The company overview is incomplete; complete fired-rule reporting, official error IDs and the final year-end compliance statement remain outstanding.
+- Certificate lifecycle, trading, allocation and their interactions also require full project review; this document does not certify those modules.
+- The exact one-year anniversary now uses the 75% bracket as a provisional inclusive interpretation. Confirm it and the other open decisions when the organisers reply.
+- The tests can be rerun with `python -m unittest discover -s tests -v`. See `compliance_decisions.md` for decisions to revisit and the linked rule notes for details.
+
+## Next audit steps
+
+Resolve the recorded-zero interpretation with the team; revisit all provisional decisions when authoritative clarification arrives; test the complete multi-category interaction, official examples and expected output when available; and practise explaining and modifying the compliance code. A final audit must be repeated after integration and unresolved rule decisions are addressed.
