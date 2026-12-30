@@ -170,6 +170,9 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
         needed = recycling_target - state["recycling_applied"]
         if needed <= 0:
             break
+        # The RC pass may have consumed the entire valid balance.
+        if certificate.applied_tonnes >= certificate.valid_tonnes:
+            continue
         if certificate.rc_flag and state["rc_applied"] < rc_target:
             trace.append({"rule_id": "BR-04", "event": "RC_RECYCLING_SKIPPED", "outcome": "UNMET_RC",
                           "on_date": on_date.isoformat(), "certificate_id": certificate.certificate_id})
