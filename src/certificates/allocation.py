@@ -20,6 +20,36 @@ def _allocation_order(certificate):
             priority, certificate.certificate_id)
 
 
+def _own_category_candidates(certificates, pibo_id, category, fy_start_year, on_date):
+    """Trace BR-03 exclusions only for otherwise usable own-category records."""
+    candidates = []
+    rejected = []
+    for certificate in certificates.values():
+        generated_fy = (certificate.generation_date.year if certificate.generation_date.month >= 4
+                        else certificate.generation_date.year - 1)
+        remaining = certificate.valid_tonnes - certificate.applied_tonnes
+        if (certificate.owner_id == pibo_id
+                and certificate.category == category
+                and certificate.status in ("TRANSFERRED", "APPLIED")
+                and generated_fy in (fy_start_year - 1, fy_start_year)
+                and certificate.last_event_date <= on_date
+                and certificate.is_date_and_capacity_valid(on_date)
+                and remaining > 0):
+            if certificate.certificate_type == "RECYCLING":
+                candidates.append(certificate)
+            elif certificate.certificate_type == "EOL":
+                if category != "III":
+                    rejected.append(certificate.certificate_id)
+                elif not certificate.rc_flag:
+                    # RC-flagged EOL is unresolved for Category III.
+                    candidates.append(certificate)
+
+    exclusions = [{"rule_id": "BR-03", "event": "EOL_CATEGORY_FILTER",
+                   "outcome": "REJECTED", "on_date": on_date.isoformat(),
+                   "certificate_id": cert_id} for cert_id in sorted(rejected)]
+    return candidates, exclusions
+
+
 def _record_application(state, certificate, amount, purpose, carried, on_date):
     """Keep an ordered record of each amount actually applied."""
     state["applications"].append({
@@ -77,20 +107,8 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
         if on_date < state["last_date"]:
             raise ValueError("Allocations for this obligation must be in date order")
 
-    candidates = []
-    for certificate in certificates.values():
-        generated_fy = (certificate.generation_date.year if certificate.generation_date.month >= 4
-                        else certificate.generation_date.year - 1)
-        remaining = certificate.valid_tonnes - certificate.applied_tonnes
-        if (certificate.owner_id == pibo.pibo_id
-                and certificate.category == "I"
-                and certificate.certificate_type == "RECYCLING"
-                and certificate.status in ("TRANSFERRED", "APPLIED")
-                and generated_fy in (fy_start_year - 1, fy_start_year)
-                and certificate.last_event_date <= on_date
-                and certificate.is_date_and_capacity_valid(on_date)
-                and remaining > 0):
-            candidates.append(certificate)
+    candidates, exclusions = _own_category_candidates(
+        certificates, pibo.pibo_id, "I", fy_start_year, on_date)
     candidates.sort(key=_allocation_order)
 
     trace = [{"rule_id": "BR-01", "event": "TARGET_BASE_CALCULATION", "outcome": "CALCULATED",
@@ -100,9 +118,10 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
              {"rule_id": "BR-04", "event": "RC_TARGET_CALCULATION", "outcome": "CALCULATED",
               "on_date": on_date.isoformat(), "target": str(rc_target)},
              {"rule_id": "BR-07", "event": "CATEGORY_FILTER", "outcome": "COMPLETED",
-              "on_date": on_date.isoformat()},
-             {"rule_id": "BR-08", "event": "ORDER_OWN_CATEGORY", "outcome": "COMPLETED",
               "on_date": on_date.isoformat()}]
+    trace.extend(exclusions)
+    trace.append({"rule_id": "BR-08", "event": "ORDER_OWN_CATEGORY", "outcome": "COMPLETED",
+                  "on_date": on_date.isoformat()})
 
     newly_applied = []
 
@@ -223,22 +242,8 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
     eol_limit = (target * Decimal("0.40")).quantize(Decimal("0.001"), rounding=ROUND_DOWN)
     # As with the EOL cap, flooring to kg precision is provisional.
     carry_limit = (target * Decimal("0.10")).quantize(Decimal("0.001"), rounding=ROUND_DOWN)
-    candidates = []
-    for certificate in certificates.values():
-        generated_fy = (certificate.generation_date.year if certificate.generation_date.month >= 4
-                        else certificate.generation_date.year - 1)
-        remaining = certificate.valid_tonnes - certificate.applied_tonnes
-        if (certificate.owner_id == pibo.pibo_id
-                and certificate.category == category
-                and (certificate.certificate_type == "RECYCLING"
-                     or (category == "III" and certificate.certificate_type == "EOL"
-                         and not certificate.rc_flag))
-                and certificate.status in ("TRANSFERRED", "APPLIED")
-                and generated_fy in (fy_start_year - 1, fy_start_year)
-                and certificate.last_event_date <= on_date
-                and certificate.is_date_and_capacity_valid(on_date)
-                and remaining > 0):
-            candidates.append(certificate)
+    candidates, exclusions = _own_category_candidates(
+        certificates, pibo.pibo_id, category, fy_start_year, on_date)
 
     trace = [{"rule_id": "BR-01", "event": "TARGET_BASE_CALCULATION", "outcome": "CALCULATED",
               "on_date": on_date.isoformat(), "target_base": str(obligations["target_base"])},
@@ -246,6 +251,7 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
               "on_date": on_date.isoformat(), "target": str(target)},
              {"rule_id": "BR-07", "event": "CATEGORY_FILTER", "outcome": "COMPLETED",
               "on_date": on_date.isoformat()}]
+    trace.extend(exclusions)
     candidates.sort(key=_allocation_order)
     trace.append({"rule_id": "BR-08", "event": "ORDER_OWN_CATEGORY", "outcome": "COMPLETED",
                   "on_date": on_date.isoformat()})

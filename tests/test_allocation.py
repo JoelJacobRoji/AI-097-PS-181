@@ -63,6 +63,21 @@ class CategoryIIAllocationTests(unittest.TestCase):
         self.assertEqual(second["total_applied"], "40.000")
         self.assertEqual(second["recycling_shortfall"], "0.000")
 
+    def test_br03_rejects_only_own_usable_eol_and_continues(self):
+        day = date(2026, 4, 1)
+        eol = self.certificate("E", "10", day, kind="EOL")
+        self.certificate("OTHER", "10", day, kind="EOL", owner="P2")
+        self.certificate("R", "10", day)
+        self.certificate("FUTURE", "10", date(2026, 7, 1), kind="EOL")
+        self.allocate()
+        state = self.states[("P1", 2026, "II")]
+        checks = [(row["certificate_id"], row["outcome"])
+                  for row in state["rule_evaluations"] if row["rule_id"] == "BR-03"]
+        self.assertEqual(checks, [("E", "REJECTED")])
+        self.assertEqual([row["certificate_id"] for row in state["applications"]], ["R"])
+        self.assertEqual(eol.applied_tonnes, 0)
+        self.assertEqual(eol.status, "TRANSFERRED")
+
     def test_other_owner_category_eol_and_future_certificate_are_not_used(self):
         self.certificate("C1", "10", date(2026, 4, 1), owner="P2")
         self.certificate("C2", "10", date(2026, 4, 1), category="III")
