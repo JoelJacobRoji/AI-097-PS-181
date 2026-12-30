@@ -1,0 +1,5 @@
+{"command":"REGISTER_PIBO","id":"P1","name":"First example","type":"Producer"}
+
+not valid JSON
+{"command":"REGISTER_PIBO","id":"P2","name":"Second example","type":"Producer"}
+{"command":"GET_COMPANY_OVERVIEW","pibo_id":"P2","fy_start_year":2026,"fy_number":1}

@@ -1,0 +1,6 @@
+{"command":"REGISTER_PIBO","id":"P1","name":"Example PIBO","type":"Producer"}
+{"command":"REGISTER_PROCESSOR","id":"R1","name":"Example Processor","annual_capacity":"100"}
+{"command":"ISSUE_CERTIFICATE","id":"C1","processor_id":"R1","category":"II","tonnes":"20","type":"RECYCLING","rc_flag":false,"generation_date":"2026-05-01"}
+{"command":"LIST_CERTIFICATE","certificate_id":"C1","on_date":"2026-05-02"}
+{"command":"TRANSFER_CERTIFICATE","certificate_id":"C1","buyer_id":"P1","on_date":"2026-05-03","trade_value":"20000"}
+{"command":"GET_CERTIFICATE_STATUS","certificate_id":"C1","on_date":"2026-05-03"}

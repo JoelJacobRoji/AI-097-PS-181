@@ -1,0 +1,5 @@
+{"command":"REGISTER_PIBO","id":"P1","name":"Example PIBO","type":"Producer"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2024,"category":"I","tonnes":"100"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2025,"category":"I","tonnes":"120"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2026,"category":"I","tonnes":"200"}
+{"command":"CALCULATE_OBLIGATIONS","pibo_id":"P1","fy_start_year":2026,"fy_number":2,"category":"I"}

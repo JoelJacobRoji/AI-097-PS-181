@@ -1,0 +1,4 @@
+{"command":"REGISTER_PIBO","id":"P1","name":"Example PIBO","type":"Producer"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2024,"category":"IV","tonnes":"10"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2025,"category":"IV","tonnes":"20"}
+{"command":"CALCULATE_COMPOSTING_SHORTFALL","pibo_id":"P1","fy_start_year":2026,"fy_number":1,"caller_verified_tonnes":"12"}
