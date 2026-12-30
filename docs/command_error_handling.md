@@ -34,3 +34,26 @@ written as YYYY-MM-DD. For example, 2026-05-01 is accepted, while 20260501,
 the affected operation changes records. The runner retains the original
 line number and follows the selected error mode. These are provisional
 parser messages with no assigned business-rule ID.
+
+## Command contract and provisional rule IDs
+
+See src/command_validation.py for required fields. Additional fields are
+ignored by the dispatcher. Optional tonnes on a later fulfilment command
+requests a partial amount. Missing tonnes requests the full remainder.
+The command layer checks IDs, year integers and boolean flags. Business
+modules retain category, Decimal, capacity, chronology and amount checks.
+
+A RuleError remains a ValueError for direct callers. The runner includes
+rule_id alongside line and error for the following certificate failures.
+
+| Provisional ID | Rejection |
+| --- | --- |
+| BR-05 | Expired listing or transfer, or backdated certificate event |
+| BR-06 | Listing with zero valid capacity or out-of-order issuance within a processor FY |
+| BR-12 | Invalid listing or trade state, second transfer, or invalid whole lot |
+
+The first failing domain check supplies the ID. Expiry may change certificate
+status even on rejection. Missing inputs, unknown IDs and invalid decimal
+strings are input errors. The assignment gives no separate lifecycle ID.
+The mappings above, especially chronology and listing, await organiser
+confirmation. Recheck them when integrating the team's certificate model.

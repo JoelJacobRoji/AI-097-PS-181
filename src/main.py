@@ -4,6 +4,8 @@ import argparse
 import json
 from decimal import Decimal, DecimalException, localcontext
 
+from src.command_validation import validate_command
+from src.rule_error import RuleError
 from src.command_input import command_date, parse_command_line
 from src.certificates.allocation import allocate_category_i, allocate_category_ii, allocate_category_iii
 from src.certificates.processor import Processor
@@ -25,11 +27,7 @@ from src.compliance.year_end import RecyclingYearHistory
 
 def execute_command(command, pibos, processors, certificates, allocation_states, year_histories):
     """Execute one command and return its result; records live for this run."""
-    if not isinstance(command, dict):
-        raise ValueError("Command must be a JSON object")
-    action = command["command"]
-    if not isinstance(action, str) or not action.strip():
-        raise ValueError("Command must be a non-empty string")
+    action = validate_command(command)
 
     if action == "REGISTER_PROCESSOR":
         processor = Processor(command["id"], command["name"], command["annual_capacity"])
@@ -281,6 +279,8 @@ def run_commands(lines, stop_on_error=False):
             result = {"error": "Decimal calculation could not be completed"}
         except KeyError as exc:
             result = {"error": "Missing field: " + str(exc.args[0])}
+        except RuleError as exc:
+            result = {"error": str(exc), "rule_id": exc.rule_id}
         except ValueError as exc:
             result = {"error": str(exc)}
         results.append({"line": line_number, **result})
