@@ -1,4 +1,4 @@
-"""Provisional JSON-lines command runner for PIBO obligation calculations."""
+"""Provisional JSON Lines runner for EPR compliance and reporting."""
 
 import argparse
 import json
@@ -22,10 +22,11 @@ from src.compliance.pibo import Pibo
 from src.compliance.records import record_quantity_safely
 from src.compliance.shortfalls import calculate_composting_shortfall, calculate_recycling_shortfall
 from src.compliance.unused_inventory import capture_unused_inventory
+from src.compliance.statement import ApplicationJournal, compliance_statement
 from src.compliance.year_end import RecyclingYearHistory
 
 
-def execute_command(command, pibos, processors, certificates, allocation_states, year_histories):
+def execute_command(command, pibos, processors, certificates, allocation_states, year_histories, journal=None):
     """Execute one command and return its result; records live for this run."""
     action = validate_command(command)
 
@@ -133,10 +134,15 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
             raise ValueError("PIBO is not registered")
         return get_category_i_report(pibo_id, command["fy_start_year"], allocation_states)
 
-    if action == "GET_COMPANY_OVERVIEW":
+    if action in ("GET_COMPANY_OVERVIEW", "GET_COMPLIANCE_STATEMENT"):
         pibo_id = command["pibo_id"]
         if not isinstance(pibo_id, str) or pibo_id not in pibos:
             raise ValueError("PIBO is not registered")
+        if action == "GET_COMPLIANCE_STATEMENT":
+            if journal is None:
+                raise ValueError("Use run_commands to retain application order for statements")
+            return compliance_statement(pibos[pibo_id], command["fy_start_year"], command["fy_number"],
+                                        allocation_states, year_histories, certificates, journal)
         return get_company_overview(pibos[pibo_id], command["fy_start_year"], command["fy_number"],
                                     allocation_states, year_histories)
 
@@ -262,6 +268,7 @@ def run_commands(lines, stop_on_error=False):
     certificates = {}
     allocation_states = {}
     year_histories = {}
+    journal = ApplicationJournal()
     results = []
     for line_number, line in enumerate(lines, 1):
         if not line.strip():
@@ -272,7 +279,9 @@ def run_commands(lines, stop_on_error=False):
             # The local context does not change Decimal settings outside this command.
             with localcontext() as context:
                 context.prec = 50
-                result = execute_command(command, pibos, processors, certificates, allocation_states, year_histories)
+                result = execute_command(command, pibos, processors, certificates, allocation_states,
+                                         year_histories, journal)
+                journal.record(command, result, allocation_states, line_number)
         except json.JSONDecodeError:
             result = {"error": "Invalid JSON"}
         except DecimalException:
@@ -290,7 +299,7 @@ def run_commands(lines, stop_on_error=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run provisional PIBO obligation commands")
+    parser = argparse.ArgumentParser(description="Run provisional EPR compliance commands")
     parser.add_argument("command_file", help="Path to a JSON-lines command file")
     parser.add_argument("--stop-on-error", action="store_true",
                         help="Stop at the first command error and return a nonzero exit code")

@@ -36,6 +36,7 @@ REQUIRED = {
     "GET_RECYCLING_SUMMARY": YEAR,
     "GET_CATEGORY_I_ALLOCATION_REPORT": YEAR,
     "GET_COMPANY_OVERVIEW": TARGET,
+    "GET_COMPLIANCE_STATEMENT": TARGET,
 }
 
 YEARS = {"fy_start_year", "first_fy_start_year", "fy_number", "next_fy_number"}
