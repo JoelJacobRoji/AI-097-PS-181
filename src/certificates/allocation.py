@@ -20,10 +20,8 @@ def _allocation_order(certificate):
             priority, certificate.certificate_id)
 
 
-def _own_category_candidates(certificates, pibo_id, category, fy_start_year, on_date):
-    """Trace BR-03 exclusions only for otherwise usable own-category records."""
-    candidates = []
-    rejected = []
+def _eligible_stock(certificates, pibo_id, category, fy_start_year, on_date):
+    """Yield owned, usable stock before type, RC and allocation limits."""
     for certificate in certificates.values():
         generated_fy = (certificate.generation_date.year if certificate.generation_date.month >= 4
                         else certificate.generation_date.year - 1)
@@ -35,14 +33,22 @@ def _own_category_candidates(certificates, pibo_id, category, fy_start_year, on_
                 and certificate.last_event_date <= on_date
                 and certificate.is_date_and_capacity_valid(on_date)
                 and remaining > 0):
-            if certificate.certificate_type == "RECYCLING":
+            yield certificate
+
+
+def _own_category_candidates(certificates, pibo_id, category, fy_start_year, on_date):
+    """Trace BR-03 exclusions only for otherwise usable own-category records."""
+    candidates = []
+    rejected = []
+    for certificate in _eligible_stock(certificates, pibo_id, category, fy_start_year, on_date):
+        if certificate.certificate_type == "RECYCLING":
+            candidates.append(certificate)
+        elif certificate.certificate_type == "EOL":
+            if category != "III":
+                rejected.append(certificate.certificate_id)
+            elif not certificate.rc_flag:
+                # RC-flagged EOL is unresolved for Category III.
                 candidates.append(certificate)
-            elif certificate.certificate_type == "EOL":
-                if category != "III":
-                    rejected.append(certificate.certificate_id)
-                elif not certificate.rc_flag:
-                    # RC-flagged EOL is unresolved for Category III.
-                    candidates.append(certificate)
 
     exclusions = [{"rule_id": "BR-03", "event": "EOL_CATEGORY_FILTER",
                    "outcome": "REJECTED", "on_date": on_date.isoformat(),
@@ -302,19 +308,9 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
         rc_first_satisfied = (category_i_state is not None
                               and category_i_state["rc_applied"] >= category_i_state["rc_target"])
         cross_candidates = []
-        for certificate in certificates.values():
-            generated_fy = (certificate.generation_date.year if certificate.generation_date.month >= 4
-                            else certificate.generation_date.year - 1)
-            remaining = certificate.valid_tonnes - certificate.applied_tonnes
-            if (certificate.owner_id == pibo.pibo_id
-                    and certificate.category == "I"
-                    and certificate.certificate_type == "RECYCLING"
-                    and certificate.status in ("TRANSFERRED", "APPLIED")
-                    and generated_fy in (fy_start_year - 1, fy_start_year)
-                    and certificate.last_event_date <= on_date
-                    and certificate.is_date_and_capacity_valid(on_date)
-                    and (not certificate.rc_flag or rc_first_satisfied)
-                    and remaining > 0):
+        for certificate in _eligible_stock(certificates, pibo.pibo_id, "I", fy_start_year, on_date):
+            if (certificate.certificate_type == "RECYCLING"
+                    and (not certificate.rc_flag or rc_first_satisfied)):
                 cross_candidates.append(certificate)
         cross_candidates.sort(key=_allocation_order)
         trace.append({"rule_id": "BR-08", "event": "ORDER_CROSS_CATEGORY", "outcome": "COMPLETED",
