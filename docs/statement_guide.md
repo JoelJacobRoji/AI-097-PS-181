@@ -78,3 +78,26 @@ The statement never claims that all unused tonnes qualify as surplus.
 2. Why can one ID appear twice? Its 30 t RC use and 10 t recycling use add up to the original 40 t. Summing both applications against both targets would double count.
 3. How does BR-08 affect EC? Consider a 10 t III target, 1 t of prior-FY EOL and 10 t of current recycling. The older tonne fits both the 1 t carry cap and the 4 t EOL cap. Applying it first leaves 1 t of recycling for next FY. With another 10 t target and 9 t of new recycling, the carried tonne prevents a 1 t gap. If the earlier EOL was left to expire instead, the gap would cost INR 10,000 at the base rate without deferral. The carry-forward test exercises this example.
 4. What would you change when official files arrive? Adapt the input and output layer, confirm rule codes, then compare exact output files without changing the financial calculations to fit examples.
+
+## Hands-on rehearsal
+
+Run these from the repository root. The exercise changes a fresh in-memory
+copy of the team example. It leaves trade values fixed and compares gross
+EC only. Both allocation commands occur on the same date. BR-08 still
+orders candidates within each pass.
+
+~~~powershell
+py -m learning.keerthi_viva --quiz
+py -m learning.keerthi_viva --rc-tonnes 30
+py -m learning.keerthi_viva --rc-tonnes 55
+~~~
+
+Predict the two category gaps before each reveal. With 30 t of RC, all
+of it goes to the RC obligation. With 55 t, Category I can meet both
+obligations and still allow 4 t of substitution in either order. Identify
+which certificate supplies that 4 t in each run. The exercise accepts 30
+through 125 whole tonnes because this example requires 30 t to close I
+and its other certificates already use 75 t of the 200 t processor capacity.
+
+For live coding practice, add a column to show each application's source
+category in the show function. Run the 55 t case to check the I-to-II row.
