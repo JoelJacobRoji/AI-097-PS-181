@@ -49,6 +49,46 @@ class CrossCategoryTests(unittest.TestCase):
         self.assertEqual(again["newly_applied"], [])
         self.assertEqual(again["cross_category_applied"], "20.000")
 
+    def test_new_own_stock_precedes_remaining_annual_substitution_allowance(self):
+        self.certificate("OWN1", "II", "160")
+        self.certificate("SUB1", "I", "7")
+        self.assertEqual(self.allocate_ii()["cross_category_applied"], "7.000")
+
+        extra = self.certificate("SUB2", "I", "30")
+        self.certificate("OWN2", "II", "10")
+        result = self.allocate_ii(date(2026, 6, 2))
+        self.assertEqual(result["newly_applied"], [
+            {"certificate_id": "OWN2", "tonnes": "10.000"},
+            {"certificate_id": "SUB2", "tonnes": "13.000", "source_category": "I"},
+        ])
+        self.assertEqual(result["recycling_shortfall"], "10.000")
+        self.assertEqual(extra.valid_tonnes - extra.applied_tonnes, Decimal("17"))
+        trace = self.states[("P1", 2026, "II")]["rule_evaluations"]
+        self.assertEqual(trace[-1]["outcome"], "LIMIT_REACHED")
+
+    def test_substitution_stops_at_shortfall_even_with_allowance_left(self):
+        self.certificate("OWN", "II", "199")
+        extra = self.certificate("SUB", "I", "30")
+        result = self.allocate_ii()
+        self.assertEqual(result["cross_category_applied"], "1.000")
+        self.assertEqual(extra.applied_tonnes, Decimal("1"))
+        self.assertEqual(result["recycling_shortfall"], "0.000")
+        trace = self.states[("P1", 2026, "II")]["rule_evaluations"]
+        self.assertFalse(any(row["event"] == "CROSS_CATEGORY_STOP" for row in trace))
+
+    def test_unused_carried_ii_blocks_substitution_under_provisional_policy(self):
+        day = date(2026, 3, 31)
+        old = self.processor.issue("OLD", "II", "25", "RECYCLING", False, day)
+        old.list_for_trade(day)
+        transfer_certificate(old, "P1", day, "100")
+        self.certificates["OLD"] = old
+        extra = self.certificate("SUB", "I", "20")
+        self.allocate_ii()
+        self.assertEqual(old.applied_tonnes, Decimal("20"))
+        self.assertEqual(extra.applied_tonnes, Decimal("0"))
+        trace = self.states[("P1", 2026, "II")]["rule_evaluations"]
+        self.assertEqual(trace[-1]["outcome"], "CATEGORY_II_REMAINING")
+
     def test_category_i_not_used_when_category_ii_fulfils_target(self):
         self.certificate("C2", "II", "200")
         c1 = self.certificate("C1", "I", "20")

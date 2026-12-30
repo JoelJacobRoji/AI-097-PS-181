@@ -346,6 +346,16 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
             newly_applied.append({"certificate_id": certificate.certificate_id,
                                   "tonnes": str(applied), "source_category": "I"})
 
+    # Explain BR-07 restrictions even if this call never entered the second pass.
+    if category == "II" and needed > 0:
+        if not category_ii_exhausted:
+            trace.append({"rule_id": "BR-07", "event": "CROSS_CATEGORY_STOP",
+                          "outcome": "CATEGORY_II_REMAINING", "on_date": on_date.isoformat()})
+        elif state["cross_applied"] >= cross_limit:
+            trace.append({"rule_id": "BR-07", "event": "CROSS_CATEGORY_STOP",
+                          "outcome": "LIMIT_REACHED", "on_date": on_date.isoformat(),
+                          "limit": str(cross_limit), "applied": str(state["cross_applied"])})
+
     state["rule_evaluations"].extend(trace)
     state["last_date"] = on_date
     allocation_states[key] = state
