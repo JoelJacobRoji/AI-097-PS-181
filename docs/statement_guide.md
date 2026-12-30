@@ -1,0 +1,80 @@
+# Compliance statement, decisions and viva guide
+
+Keerthi M (2462335), Team AI-097, PS-181
+
+## Run and inspect
+
+From the repository root, run the following in PowerShell.
+
+~~~powershell
+python -m src.main --fail-on-error examples/compliance_statement.jsonl
+python -m unittest discover -s tests -p test_compliance_statement.py -v
+python -m unittest discover -s tests -q
+~~~
+
+Append a query to a copy of the input file after the events you want to see.
+The runner starts with empty memory each time. An isolated query in a
+different run cannot see the original PIBO. Use one query per PIBO and FY.
+The team example uses the following provisional JSON object.
+
+~~~json
+{"command":"GET_COMPLIANCE_STATEMENT","pibo_id":"P1","fy_start_year":2026,"fy_number":2}
+~~~
+
+The runner prints one JSON result per nonblank input line. To inspect just
+the last result of the supplied example in PowerShell, use the following.
+
+~~~powershell
+$result = python -m src.main --fail-on-error examples/compliance_statement.jsonl | Select-Object -Last 1 | ConvertFrom-Json
+$result.applications | Format-Table command_line,category,certificate_id,purpose,tonnes
+$result.closed_totals
+$result.rule_ids
+~~~
+
+## Reading the statement
+
+| Field | Meaning |
+| --- | --- |
+| categories | I through IV in order. Known targets are available even before allocation. Missing inputs leave dependent fields absent. |
+| applications | Actual successful applications in command order, including later fulfilment against this obligation year. The same certificate can have several different quantities or purposes. |
+| command_line | Physical line in the input, including blank lines in the count. |
+| category and source_category | Destination obligation and source certificate category. They differ on BR-07 substitution. |
+| recycling_shortfall and remaining_shortfall | Gap at allocation or close and the outstanding amount after later fulfilment respectively. |
+| carry_forward_applied | Earlier-year tonnes used against this FY. |
+| carry_out_preview | Provisional upper bound from a closed-year inventory snapshot. The next FY uses actual eligible balances. |
+| closed_totals | Only the named closed categories. EC amounts are rupees. The sum of known unrounded refunds is separate and null if none has been calculated. |
+| rule_ids | Sorted unique IDs from category targets, recorded evaluations and relevant certificate provenance. Per-category rule_evaluations retain repeated checks. |
+| certificate_rule_ids | Certificate history through this FY's purchase or use against this obligation, including later fulfilment. Command errors stay on their own lines. |
+
+For a carry preview, close the year and call SNAPSHOT_UNUSED_CERTIFICATES
+at 31 March before later events. See examples/carry_forward_preview.jsonl.
+The amount can be unavailable when next-year target inputs are missing.
+The statement never claims that all unused tonnes qualify as surplus.
+
+## Decision log for integration
+
+| Decision | Current team implementation and outstanding question |
+| --- | --- |
+| Input and output | JSON Lines and the statement query are provisional. Compare all six visible expected outputs exactly when supplied. Keep the existing overview command available. |
+| Application order | Track successful appends to category records in run_commands. Preserve same-day command order and BR-08 order within each pass. Failed commands add no applications. |
+| Missing inputs | Missing targets and missing closures remain distinct from recorded zero. Category IV shows its composting target where known. Its proof and EC policy require clarification. |
+| BR-03 and BR-09 | Retain the existing floor to 0.001 t for percentage ceilings and generation-FY interpretation of carry. Confirm the EOL target basis and ownership timing. |
+| BR-04 and BR-07 | RC takes priority. Unused Category II carried stock currently blocks substitution. Confirm the shared RC cap and the treatment of RC deficits with Joel. |
+| BR-05, BR-06 and BR-12 | RuleError subclasses ValueError and preserves existing error text. Review the [provisional mapping](command_error_handling.md) with Jyothika when integrating certificate models. |
+| BR-11 | Reuse Joel's history and refund calculations. Prior-FY certificate eligibility, treatment of partial fulfilment and refund rounding remain open. A blank refund cannot be assumed to equal zero. |
+| Scope | Statements are as of the query, including later events already processed. Closed EC totals exclude open categories. A query never triggers a trade, allocation, closure, payment or refund. |
+
+## Five-minute team demo contribution
+
+- First minute. Show the sample input and explain that P1 has 100 t of Category I plastic in the current FY. At 30% its RC obligation is 30 t. The FY2 recycling targets are 60 t for I and 40 t for II.
+- Second minute. Show the application list. RC-I contributes 30 t to RC first. The older PLAIN-I then supplies 40 t and RC-I supplies its last 10 t to recycling. The separate 35 t Category II certificate leaves a 5 t gap.
+- Third minute. Explain INR 50,000 for the 10 t Category I gap and INR 37,500 for the 5 t Category II gap. Without RC-first reservation, counting all 40 RC tonnes towards recycling could hide the 10 t Category I gap. Merely reordering equally usable stock need not change EC.
+- Fourth minute. In a copy of the example interchange allocation lines 19 and 20. II now uses 4 t of PLAIN-I after its own 35 t. I has 36 t plain plus 10 t RC excess. The gaps become 14 t and 1 t, so EC becomes INR 70,000 plus INR 7,500. This changes command order, not the BR-08 ranking within a pass.
+- Fifth minute. Run the tests, point out the report status and show the expiry and duplicate-transfer checks. Explain why an old shortfall can receive a later refund without reusing the same tonnes.
+
+## Viva practice
+
+1. Why retain a journal? Sorting by application date loses same-day command order. Each successful operation appends only the previously unseen entries.
+2. Why can one ID appear twice? Its 30 t RC use and 10 t recycling use add up to the original 40 t. Summing both applications against both targets would double count.
+3. How does BR-08 affect EC? Consider a 10 t III target, 1 t of prior-FY EOL and 10 t of current recycling. The older tonne fits both the 1 t carry cap and the 4 t EOL cap. Applying it first leaves 1 t of recycling for next FY. With another 10 t target and 9 t of new recycling, the carried tonne prevents a 1 t gap. If the earlier EOL was left to expire instead, the gap would cost INR 10,000 at the base rate without deferral. The carry-forward test exercises this example.
+4. What would you change when official files arrive? Adapt the input and output layer, confirm rule codes, then compare exact output files without changing the financial calculations to fit examples.

@@ -2,6 +2,24 @@
 
 Plastic EPR Credit Compliance Engine for Team AI-097, problem statement PS-181. The project uses Python 3.10 or later and is under development.
 
+## Compliance statement and command validation
+
+Run the following from the repository root with Python 3.10 or later.
+The engine and tests use the standard library.
+
+~~~text
+python -m src.main --fail-on-error examples/compliance_statement.jsonl
+python -m unittest discover -s tests -q
+~~~
+
+The last JSON line is a read-only statement for one PIBO and FY. The team
+example closes I and II with gross EC of INR 50,000 and INR 37,500 respectively.
+See the [command guide and decision log](docs/statement_guide.md),
+[validation rules](docs/command_error_handling.md) and
+[Keerthi's design addendum](output/pdf/Keerthi_Design_Addendum.pdf).
+The example and expected amounts are team-created. Exact organiser file
+compatibility remains unverified.
+
 ## Current runnable slice
 
 The provisional command runner supports PIBO and processor registration, target calculations, limited certificate trading and allocation, recycling year-end calculations, and restricted fulfilment and refund examples. It does not yet implement the full compliance engine: in particular, Category I RC shortfalls and Category IV year-end remain unresolved, and final reporting is incomplete. Commands and output use a temporary JSON-lines format, not an official sample format.
