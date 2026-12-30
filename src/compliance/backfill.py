@@ -67,9 +67,13 @@ def _plan_fulfilment(history, year, on_date, certificates, needed):
                                       2 if cert.certificate_type == "EOL" else (0 if cert.rc_flag else 1),
                                       cert.certificate_id))
     plan = []
+    # Stage checks with the plan so a failed request leaves no audit entries.
+    checks = []
     for cert in candidates:
         amount = min(needed, cert.valid_tonnes - cert.applied_tonnes)
         if cert.certificate_type == "EOL":
+            checks.append({"rule_id": "BR-03", "event": "EOL_LIMIT_CHECK", "outcome": "CHECKED",
+                           "on_date": on_date.isoformat(), "certificate_id": cert.certificate_id})
             amount = min(amount, eol_remaining)
         if amount > 0:
             plan.append((cert, amount))
@@ -80,7 +84,7 @@ def _plan_fulfilment(history, year, on_date, certificates, needed):
             break
     if needed > 0:
         raise ValueError("Insufficient eligible certificates for requested fulfilment")
-    return plan
+    return plan, checks
 
 
 def _apply_fulfilment(plan, on_date, applications):
@@ -124,7 +128,7 @@ def backfill_recycling(history, year, on_date, certificates, allocation_states, 
     completes_shortfall = amount == record["remaining_shortfall"]
     refund = (calculate_full_shortfall_refund(record["ec_paid"], date(year + 1, 3, 31), on_date)
               if completes_shortfall else None)
-    plan = _plan_fulfilment(history, year, on_date, certificates, amount)
+    plan, checks = _plan_fulfilment(history, year, on_date, certificates, amount)
     _apply_fulfilment(plan, on_date, record["backfill_applications"])
     record["backfilled_tonnes"] += amount
     record["remaining_shortfall"] -= amount
@@ -137,6 +141,7 @@ def backfill_recycling(history, year, on_date, certificates, allocation_states, 
     else:
         record["refunds_status"] = "PENDING_FULL_FULFILMENT"
         event, outcome = "PARTIAL_BACKFILL", "RECORDED_NO_REFUND"
+    record["rule_evaluations"].extend(checks)
     record["rule_evaluations"].append({"rule_id": "BR-11", "event": event,
                                        "outcome": outcome, "on_date": on_date.isoformat()})
     state["last_date"] = on_date
@@ -155,7 +160,7 @@ def fulfil_deferred_recycling(history, year, on_date, certificates, allocation_s
     if record["remaining_shortfall"] <= 0:
         raise ValueError("There is no remaining deferred shortfall")
     amount = _requested_amount(record["remaining_shortfall"], requested_tonnes)
-    plan = _plan_fulfilment(history, year, on_date, certificates, amount)
+    plan, checks = _plan_fulfilment(history, year, on_date, certificates, amount)
     _apply_fulfilment(plan, on_date, record["deferred_applications"])
     record["deferred_fulfilled_tonnes"] += amount
     record["remaining_shortfall"] -= amount
@@ -165,6 +170,7 @@ def fulfil_deferred_recycling(history, year, on_date, certificates, allocation_s
         outcome = "FULLY_FULFILLED"
     else:
         outcome = "PARTIALLY_FULFILLED"
+    record["rule_evaluations"].extend(checks)
     record["rule_evaluations"].append({"rule_id": "BR-09", "event": "DEFERRED_FULFILMENT",
                                        "outcome": outcome, "on_date": on_date.isoformat()})
     state["last_date"] = on_date

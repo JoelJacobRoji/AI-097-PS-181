@@ -101,3 +101,21 @@ and its other certificates already use 75 t of the 200 t processor capacity.
 
 For live coding practice, add a column to show each application's source
 category in the show function. Run the 55 t case to check the I-to-II row.
+
+## Historical EOL checks
+
+Under the provisional team interpretation, a 40 t Category III target allows
+16 t of EOL across original and later use. If 10 t was applied at close,
+a later EOL-only request for 6.001 t fails. A request for 6 t fits exactly.
+A further 0.001 t of EOL cannot count against that old obligation.
+
+The old year's rule_evaluations records EOL_LIMIT_CHECK for each eligible
+EOL candidate actually checked in a successful plan. CHECKED describes a
+decision, not consumption. When the cap is full, another recycling certificate
+can satisfy the request while the checked EOL certificate contributes nothing.
+A failed plan adds neither checks nor applications. The application journal
+shows only tonnes used. The statement reads BR-03 from this history alongside
+BR-11 for paid backfill or BR-09 for deferred fulfilment.
+
+Run python -m unittest discover -s tests -p test_compliance_statement.py -v
+for the illustrative paid, deferred, rejected, mixed and recycling-only cases.

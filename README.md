@@ -20,6 +20,10 @@ See the [command guide and decision log](docs/statement_guide.md),
 The example and expected amounts are team-created. Exact organiser file
 compatibility remains unverified.
 
+Historical Category III fulfilment records BR-03 checks in the original
+year's statement. See the [worked example](docs/statement_guide.md#historical-eol-checks)
+for the distinction between checking a certificate and using its tonnes.
+
 ## Current runnable slice
 
 The provisional command runner supports PIBO and processor registration, target calculations, limited certificate trading and allocation, recycling year-end calculations, and restricted fulfilment and refund examples. It does not yet implement the full compliance engine: in particular, Category I RC shortfalls and Category IV year-end remain unresolved, and final reporting is incomplete. Commands and output use a temporary JSON-lines format, not an official sample format.
