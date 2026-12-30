@@ -119,3 +119,22 @@ BR-11 for paid backfill or BR-09 for deferred fulfilment.
 
 Run python -m unittest discover -s tests -p test_compliance_statement.py -v
 for the illustrative paid, deferred, rejected, mixed and recycling-only cases.
+
+## Processor integration review
+
+Keerthi reviewed Jyothika's processor registry at 240e7e9 against the
+command runner at 0112968. All five registry tests passed in isolation.
+The following observations are integration questions for team review.
+
+| Input or operation | Current command engine | Jyothika's registration module |
+| --- | --- | --- |
+| Capacity of 0 t | Accepts registration with no valid issue capacity | Rejects registration |
+| Capacity of 1.0001 t | Rejects precision beyond kilograms | Accepts the value |
+| Processor ID with surrounding spaces | Preserves spaces | Trims spaces |
+| Certificate issuance | Processor.issue tracks FY capacity and returns a certificate | Registered processor stores details only |
+
+Agree on one ID convention for both registration and lookup and one capacity
+validation policy before switching the command runner to the registry. Keep
+one source of FY capacity usage. Recheck duplicate IDs, a split certificate,
+a transfer and an allocation in sequence once the team has agreed on the
+issuance interface. No registry or certificate behaviour changed in this review.
