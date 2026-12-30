@@ -7,6 +7,19 @@ from src.compliance.obligations import calculate_category_obligations
 from src.compliance.fy_numbering import validate_fy_number
 
 
+def _allocation_order(certificate):
+    """BR-08: rank eligible certificates within one allocation pass."""
+    if certificate.certificate_type == "EOL":
+        priority = 2
+    elif certificate.rc_flag:
+        priority = 0
+    else:
+        priority = 1
+
+    return (certificate.expiry_date(), certificate.generation_date,
+            priority, certificate.certificate_id)
+
+
 def _record_application(state, certificate, amount, purpose, carried, on_date):
     """Keep an ordered record of each amount actually applied."""
     state["applications"].append({
@@ -78,8 +91,7 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
                 and certificate.is_date_and_capacity_valid(on_date)
                 and remaining > 0):
             candidates.append(certificate)
-    candidates.sort(key=lambda cert: (cert.expiry_date(), cert.generation_date,
-                                      0 if cert.rc_flag else 1, cert.certificate_id))
+    candidates.sort(key=_allocation_order)
 
     trace = [{"rule_id": "BR-01", "event": "TARGET_BASE_CALCULATION", "outcome": "CALCULATED",
               "on_date": on_date.isoformat(), "target_base": str(obligations["target_base"])},
@@ -234,9 +246,7 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
               "on_date": on_date.isoformat(), "target": str(target)},
              {"rule_id": "BR-07", "event": "CATEGORY_FILTER", "outcome": "COMPLETED",
               "on_date": on_date.isoformat()}]
-    candidates.sort(key=lambda cert: (cert.expiry_date(), cert.generation_date,
-                                      2 if cert.certificate_type == "EOL" else (0 if cert.rc_flag else 1),
-                                      cert.certificate_id))
+    candidates.sort(key=_allocation_order)
     trace.append({"rule_id": "BR-08", "event": "ORDER_OWN_CATEGORY", "outcome": "COMPLETED",
                   "on_date": on_date.isoformat()})
     needed = target - state["total_applied"]
@@ -297,8 +307,7 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
                     and (not certificate.rc_flag or rc_first_satisfied)
                     and remaining > 0):
                 cross_candidates.append(certificate)
-        cross_candidates.sort(key=lambda cert: (cert.expiry_date(), cert.generation_date,
-                                                 0 if cert.rc_flag else 1, cert.certificate_id))
+        cross_candidates.sort(key=_allocation_order)
         trace.append({"rule_id": "BR-08", "event": "ORDER_CROSS_CATEGORY", "outcome": "COMPLETED",
                       "on_date": on_date.isoformat()})
         for certificate in cross_candidates:

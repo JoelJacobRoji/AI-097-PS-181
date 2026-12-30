@@ -2,6 +2,7 @@ import json
 import subprocess
 import sys
 import unittest
+from copy import deepcopy
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -30,6 +31,30 @@ class CategoryIIIAllocationTests(unittest.TestCase):
 
     def allocate(self, on_date=date(2026, 6, 1)):
         return allocate_category_iii(self.pibo, self.certificates, 2026, 3, on_date, self.states)
+
+    def test_br08_order_is_independent_of_input_when_target_runs_out(self):
+        # Target is 100 t. Earlier dates beat type, and IDs break equal-type ties.
+        self.certificate("X", "10", date(2026, 3, 31))
+        self.certificate("Y", "10", date(2026, 4, 1), kind="EOL")
+        self.certificate("A", "20", date(2026, 5, 1), kind="EOL")
+        self.certificate("C", "30", date(2026, 5, 1))
+        self.certificate("B", "30", date(2026, 5, 1))
+        self.certificate("Z", "30", date(2026, 5, 1), rc=True)
+
+        for order in ("ACBZYX", "XYZBCA", "BYCXAZ"):
+            with self.subTest(order=order):
+                # Allocation consumes balances, so each run needs fresh records.
+                records = deepcopy({key: self.certificates[key] for key in order})
+                result = allocate_category_iii(
+                    self.pibo, records, 2026, 3, date(2026, 6, 1), {}
+                )
+                applied = [(row["certificate_id"], row["tonnes"])
+                           for row in result["newly_applied"]]
+                self.assertEqual(applied, [
+                    ("X", "10.000"), ("Y", "10.000"), ("Z", "30.000"),
+                    ("B", "30.000"), ("C", "20.000"),
+                ])
+                self.assertEqual(records["A"].applied_tonnes, Decimal("0"))
 
     def test_eol_limit_exactly_40_percent_and_recycling_fulfils_rest(self):
         eol = self.certificate("E1", "50", date(2026, 4, 1), kind="EOL")
