@@ -53,6 +53,36 @@ class CategoryIAllocationTests(unittest.TestCase):
                          [("RC1", "RC", "30.000"), ("RC1", "RECYCLING", "10.000"),
                           ("P1", "RECYCLING", "30.000")])
 
+    def test_one_kg_spillover_after_later_rc_delivery_is_used_once(self):
+        # 30% of 99.997 t rounds to a 29.999 t RC target.
+        pibo = Pibo("P1", "Example", "Producer")
+        pibo.record_quantity(2024, "I", "100")
+        pibo.record_quantity(2025, "I", "100")
+        pibo.record_quantity(2026, "I", "99.997")
+
+        def allocate(day):
+            return allocate_category_i(pibo, self.certificates, 2026, 1,
+                                       date(2026, 6, day), self.states)
+
+        first = self.certificate("A", "29", date(2026, 5, 1), rc=True)
+        self.assertEqual(allocate(1)["rc_shortfall"], "0.999")
+        second = self.certificate("B", "1", date(2026, 6, 2), rc=True)
+        result = allocate(2)
+        self.assertEqual(result["rc_shortfall"], "0.000")
+        self.assertEqual(result["newly_applied"], [
+            {"certificate_id": "B", "purpose": "RC", "tonnes": "0.999"},
+            {"certificate_id": "B", "purpose": "RECYCLING", "tonnes": "0.001"},
+        ])
+        self.assertEqual(allocate(3)["newly_applied"], [])
+        self.assertEqual(first.applied_tonnes + second.applied_tonnes, Decimal("30"))
+
+    def test_exact_rc_match_leaves_no_recycling_credit(self):
+        self.certificate("RC", "30", date(2026, 5, 1), rc=True)
+        result = self.allocate()
+        self.assertEqual(result["rc_shortfall"], "0.000")
+        self.assertEqual(result["recycling_applied"], "0.000")
+        self.assertEqual(result["recycling_shortfall"], "50.000")
+
     def test_plain_cannot_satisfy_rc_even_if_recycling_is_fulfilled(self):
         self.certificate("RC1", "20", date(2026, 4, 1), rc=True)
         self.certificate("P1", "50", date(2026, 4, 1))
@@ -66,6 +96,21 @@ class CategoryIAllocationTests(unittest.TestCase):
         result = self.allocate()
         self.assertEqual([(x["certificate_id"], x["purpose"]) for x in result["newly_applied"]],
                          [("RC1", "RC"), ("P1", "RECYCLING"), ("RC1", "RECYCLING")])
+
+    def test_br03_rejects_only_own_usable_eol_and_continues(self):
+        day = date(2026, 4, 1)
+        eol = self.certificate("E", "10", day, kind="EOL")
+        self.certificate("OTHER", "10", day, kind="EOL", owner="P2")
+        self.certificate("R", "10", day)
+        self.certificate("FUTURE", "10", date(2026, 7, 1), kind="EOL")
+        self.allocate()
+        state = self.states[("P1", 2026, "I")]
+        checks = [(row["certificate_id"], row["outcome"])
+                  for row in state["rule_evaluations"] if row["rule_id"] == "BR-03"]
+        self.assertEqual(checks, [("E", "REJECTED")])
+        self.assertEqual([row["certificate_id"] for row in state["applications"]], ["R"])
+        self.assertEqual(eol.applied_tonnes, 0)
+        self.assertEqual(eol.status, "TRANSFERRED")
 
     def test_other_owner_category_eol_and_future_are_not_used(self):
         self.certificate("OTHER", "10", date(2026, 4, 1), rc=True, owner="P2")

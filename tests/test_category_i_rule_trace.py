@@ -37,6 +37,20 @@ class CategoryIRuleTraceTests(unittest.TestCase):
         self.assertEqual(output["rc_applied"], "30.000")
         self.assertEqual(output["recycling_applied"], "40.000")
 
+    def test_depleted_rc_is_not_reported_as_skipped_for_recycling(self):
+        commands = commands_from("category_i_report.jsonl")
+        for command in commands:
+            if command.get("id") == "RC1":
+                command["tonnes"] = "20"
+        results = run(commands)
+        self.assertFalse(any("error" in item for item in results), results)
+        output = results[-1]
+        self.assertEqual(output["rc_shortfall"], "10.000")
+        self.assertEqual(output["recycling_applied"], "30.000")
+        events = [row["event"] for row in output["rule_evaluations"]]
+        self.assertIn("RC_FIRST_PASS", events)
+        self.assertNotIn("RC_RECYCLING_SKIPPED", events)
+
     def test_unmet_rc_and_carried_cap_are_distinct_checks(self):
         commands = commands_from("category_i_carry_forward.jsonl")
         commands = [item for item in commands

@@ -1,10 +1,12 @@
-"""Provisional JSON-lines command runner for PIBO obligation calculations."""
+"""Provisional JSON Lines runner for EPR compliance and reporting."""
 
 import argparse
 import json
-from datetime import date
 from decimal import Decimal, DecimalException, localcontext
 
+from src.command_validation import validate_command
+from src.rule_error import RuleError
+from src.command_input import command_date, parse_command_line
 from src.certificates.allocation import allocate_category_i, allocate_category_ii, allocate_category_iii
 from src.certificates.processor import Processor
 from src.certificates.trading import transfer_certificate
@@ -20,14 +22,13 @@ from src.compliance.pibo import Pibo
 from src.compliance.records import record_quantity_safely
 from src.compliance.shortfalls import calculate_composting_shortfall, calculate_recycling_shortfall
 from src.compliance.unused_inventory import capture_unused_inventory
+from src.compliance.statement import ApplicationJournal, compliance_statement
 from src.compliance.year_end import RecyclingYearHistory
 
 
-def execute_command(command, pibos, processors, certificates, allocation_states, year_histories):
+def execute_command(command, pibos, processors, certificates, allocation_states, year_histories, journal=None):
     """Execute one command and return its result; records live for this run."""
-    if not isinstance(command, dict):
-        raise ValueError("Command must be a JSON object")
-    action = command["command"]
+    action = validate_command(command)
 
     if action == "REGISTER_PROCESSOR":
         processor = Processor(command["id"], command["name"], command["annual_capacity"])
@@ -45,10 +46,7 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
             raise ValueError("Certificate ID must be a non-empty string")
         if certificate_id in certificates:
             raise ValueError("Certificate ID is already registered")
-        try:
-            generated = date.fromisoformat(command["generation_date"])
-        except (ValueError, TypeError) as exc:
-            raise ValueError("Generation date must use YYYY-MM-DD") from exc
+        generated = command_date(command["generation_date"], "Generation")
         certificate = processors[processor_id].issue(
             certificate_id, command["category"], command["tonnes"],
             command["type"], command["rc_flag"], generated
@@ -63,10 +61,7 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
         certificate_id = command["certificate_id"]
         if not isinstance(certificate_id, str) or certificate_id not in certificates:
             raise ValueError("Certificate is not registered")
-        try:
-            on_date = date.fromisoformat(command["on_date"])
-        except (ValueError, TypeError) as exc:
-            raise ValueError("Check date must use YYYY-MM-DD") from exc
+        on_date = command_date(command["on_date"], "Check")
         certificate = certificates[certificate_id]
         return {"certificate_id": certificate_id, "on_date": on_date.isoformat(),
                 "date_and_capacity_valid": certificate.is_date_and_capacity_valid(on_date)}
@@ -75,10 +70,7 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
         certificate_id = command["certificate_id"]
         if not isinstance(certificate_id, str) or certificate_id not in certificates:
             raise ValueError("Certificate is not registered")
-        try:
-            on_date = date.fromisoformat(command["on_date"])
-        except (ValueError, TypeError) as exc:
-            raise ValueError("Event date must use YYYY-MM-DD") from exc
+        on_date = command_date(command["on_date"], "Event")
         certificate = certificates[certificate_id]
         if action == "LIST_CERTIFICATE":
             certificate.list_for_trade(on_date)
@@ -142,10 +134,15 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
             raise ValueError("PIBO is not registered")
         return get_category_i_report(pibo_id, command["fy_start_year"], allocation_states)
 
-    if action == "GET_COMPANY_OVERVIEW":
+    if action in ("GET_COMPANY_OVERVIEW", "GET_COMPLIANCE_STATEMENT"):
         pibo_id = command["pibo_id"]
         if not isinstance(pibo_id, str) or pibo_id not in pibos:
             raise ValueError("PIBO is not registered")
+        if action == "GET_COMPLIANCE_STATEMENT":
+            if journal is None:
+                raise ValueError("Use run_commands to retain application order for statements")
+            return compliance_statement(pibos[pibo_id], command["fy_start_year"], command["fy_number"],
+                                        allocation_states, year_histories, certificates, journal)
         return get_company_overview(pibos[pibo_id], command["fy_start_year"], command["fy_number"],
                                     allocation_states, year_histories)
 
@@ -192,10 +189,7 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
             result = year_histories[key].get_report(command["fy_start_year"])
             return {name: str(value) if isinstance(value, Decimal) else value
                     for name, value in result.items()}
-        try:
-            on_date = date.fromisoformat(command["on_date"])
-        except (ValueError, TypeError) as exc:
-            raise ValueError("Event date must use YYYY-MM-DD") from exc
+        on_date = command_date(command["on_date"], "Event")
         history = year_histories[key]
         if action == "RECORD_EC_PAYMENT":
             result = record_ec_payment(history, command["fy_start_year"], on_date,
@@ -223,10 +217,7 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
         pibo_id = command["pibo_id"]
         if not isinstance(pibo_id, str) or pibo_id not in pibos:
             raise ValueError("PIBO is not registered")
-        try:
-            on_date = date.fromisoformat(command["on_date"])
-        except (ValueError, TypeError) as exc:
-            raise ValueError("Allocation date must use YYYY-MM-DD") from exc
+        on_date = command_date(command["on_date"], "Allocation")
         allocation_functions = {"ALLOCATE_CATEGORY_I": allocate_category_i,
                                 "ALLOCATE_CATEGORY_II": allocate_category_ii,
                                 "ALLOCATE_CATEGORY_III": allocate_category_iii}
@@ -277,23 +268,28 @@ def run_commands(lines, stop_on_error=False):
     certificates = {}
     allocation_states = {}
     year_histories = {}
+    journal = ApplicationJournal()
     results = []
     for line_number, line in enumerate(lines, 1):
         if not line.strip():
             continue
         try:
-            command = json.loads(line)
+            command = parse_command_line(line)
             # Leave enough precision for stored kg-precision quantities and EC.
             # The local context does not change Decimal settings outside this command.
             with localcontext() as context:
                 context.prec = 50
-                result = execute_command(command, pibos, processors, certificates, allocation_states, year_histories)
+                result = execute_command(command, pibos, processors, certificates, allocation_states,
+                                         year_histories, journal)
+                journal.record(command, result, allocation_states, line_number)
         except json.JSONDecodeError:
             result = {"error": "Invalid JSON"}
         except DecimalException:
             result = {"error": "Decimal calculation could not be completed"}
         except KeyError as exc:
             result = {"error": "Missing field: " + str(exc.args[0])}
+        except RuleError as exc:
+            result = {"error": str(exc), "rule_id": exc.rule_id}
         except ValueError as exc:
             result = {"error": str(exc)}
         results.append({"line": line_number, **result})
@@ -303,7 +299,7 @@ def run_commands(lines, stop_on_error=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run provisional PIBO obligation commands")
+    parser = argparse.ArgumentParser(description="Run provisional EPR compliance commands")
     parser.add_argument("command_file", help="Path to a JSON-lines command file")
     parser.add_argument("--stop-on-error", action="store_true",
                         help="Stop at the first command error and return a nonzero exit code")

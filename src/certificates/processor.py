@@ -3,6 +3,8 @@
 from datetime import date
 from decimal import Decimal, InvalidOperation, localcontext
 
+from src.rule_error import RuleError
+
 
 def _tonnes(value, allow_zero):
     if not isinstance(value, (str, Decimal)):
@@ -60,7 +62,8 @@ class Certificate:
         if type(on_date) is not date:
             raise ValueError("Event date must be a date")
         if on_date < self.last_event_date:
-            raise ValueError("Certificate events must be processed in date order")
+            raise RuleError("BR-05",
+                            "Certificate events must be processed in date order")
         if on_date >= self.expiry_date() and self.status in ("ISSUED", "LISTED", "TRANSFERRED"):
             self.status = "EXPIRED"
             self.last_event_date = on_date
@@ -72,9 +75,11 @@ class Certificate:
         """List a valid issued certificate; lifecycle interpretation is provisional."""
         self.update_expiry(on_date)
         if self.status != "ISSUED":
-            raise ValueError("Only an issued, unexpired certificate can be listed")
+            raise RuleError("BR-05" if self.status == "EXPIRED" else "BR-12",
+                            "Only an issued, unexpired certificate can be listed")
         if self.valid_tonnes <= 0:
-            raise ValueError("Certificate has no valid tonnes")
+            raise RuleError("BR-06",
+                            "Certificate has no valid tonnes")
         self.status = "LISTED"
         self.last_event_date = on_date
         self.rule_evaluations.append({"rule_id": "BR-05", "event": "LISTING_DATE_CHECK",
@@ -116,7 +121,8 @@ class Processor:
         fy_start = generation_date.year if generation_date.month >= 4 else generation_date.year - 1
         last_date = self.last_generation_date.get(fy_start)
         if last_date is not None and generation_date < last_date:
-            raise ValueError("Certificates must be issued in date order within each processor and FY")
+            raise RuleError("BR-06",
+                            "Certificates must be issued in date order within each processor and FY")
 
         used = self.used_capacity.get(fy_start, Decimal("0.000"))
         valid = min(quantity, self.annual_capacity - used)

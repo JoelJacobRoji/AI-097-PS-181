@@ -2,6 +2,8 @@
 
 from decimal import Decimal, InvalidOperation
 
+from src.rule_error import RuleError
+
 
 def transfer_certificate(certificate, buyer_id, on_date, trade_value):
     """Transfer all valid tonnes once and return exact buyer fees.
@@ -23,11 +25,14 @@ def transfer_certificate(certificate, buyer_id, on_date, trade_value):
 
     certificate.update_expiry(on_date)
     if certificate.transferred_once:
-        raise ValueError("A certificate can be transferred only once")
+        raise RuleError("BR-12",
+                        "A certificate can be transferred only once")
     if certificate.status != "LISTED":
-        raise ValueError("Only a listed, unexpired certificate can be transferred")
+        raise RuleError("BR-05" if certificate.status == "EXPIRED" else "BR-12",
+                        "Only a listed, unexpired certificate can be transferred")
     if certificate.valid_tonnes < 1 or certificate.valid_tonnes != certificate.valid_tonnes.to_integral_value():
-        raise ValueError("This provisional operation requires a whole-certificate lot of at least one tonne")
+        raise RuleError("BR-12",
+                        "This provisional operation requires a whole-certificate lot of at least one tonne")
 
     platform_fee = value * Decimal("0.005")
     gst = platform_fee * Decimal("0.18")

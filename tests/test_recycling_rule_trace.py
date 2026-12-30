@@ -100,6 +100,13 @@ class RecyclingRuleTraceTests(unittest.TestCase):
         self.assertIn("date order", results[-2]["error"])
         trace = results[-1]["rule_evaluations"]
         self.assertEqual(sum(item["event"] == "CATEGORY_FILTER" for item in trace), 2)
+        stops = [row for row in trace if row["event"] == "CROSS_CATEGORY_STOP"]
+        self.assertEqual(len(stops), 2)
+        for row in stops:
+            self.assertEqual(row["rule_id"], "BR-07")
+            self.assertEqual(row["outcome"], "LIMIT_REACHED")
+            self.assertEqual(row["limit"], "20.000")
+            self.assertEqual(row["applied"], "20.000")
         self.assertTrue(any(item["event"] == "CROSS_CATEGORY_SELECTION" for item in trace))
         self.assertFalse(any(item["on_date"] == "2026-05-03" for item in trace))
 

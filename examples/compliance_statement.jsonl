@@ -1,0 +1,23 @@
+{"command":"REGISTER_PIBO","id":"P1","name":"Example PIBO","type":"Producer"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2024,"category":"I","tonnes":"100"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2025,"category":"I","tonnes":"100"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2026,"category":"I","tonnes":"100"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2024,"category":"II","tonnes":"100"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2025,"category":"II","tonnes":"100"}
+{"command":"INITIALIZE_RECYCLING_HISTORY","pibo_id":"P1","category":"I","first_fy_start_year":2026,"previous_shortfall":false,"previous_deferred":false,"earlier_shortfall":false,"earlier_deferred":false}
+{"command":"INITIALIZE_RECYCLING_HISTORY","pibo_id":"P1","category":"II","first_fy_start_year":2026,"previous_shortfall":false,"previous_deferred":false,"earlier_shortfall":false,"earlier_deferred":false}
+{"command":"REGISTER_PROCESSOR","id":"R1","name":"Example Processor","annual_capacity":"200"}
+{"command":"ISSUE_CERTIFICATE","id":"PLAIN-I","processor_id":"R1","category":"I","tonnes":"40","type":"RECYCLING","rc_flag":false,"generation_date":"2026-04-01"}
+{"command":"ISSUE_CERTIFICATE","id":"CAT-II","processor_id":"R1","category":"II","tonnes":"35","type":"RECYCLING","rc_flag":false,"generation_date":"2026-04-01"}
+{"command":"ISSUE_CERTIFICATE","id":"RC-I","processor_id":"R1","category":"I","tonnes":"40","type":"RECYCLING","rc_flag":true,"generation_date":"2026-05-01"}
+{"command":"LIST_CERTIFICATE","certificate_id":"PLAIN-I","on_date":"2026-04-02"}
+{"command":"LIST_CERTIFICATE","certificate_id":"CAT-II","on_date":"2026-04-02"}
+{"command":"LIST_CERTIFICATE","certificate_id":"RC-I","on_date":"2026-05-02"}
+{"command":"TRANSFER_CERTIFICATE","certificate_id":"PLAIN-I","buyer_id":"P1","on_date":"2026-04-03","trade_value":"40000"}
+{"command":"TRANSFER_CERTIFICATE","certificate_id":"CAT-II","buyer_id":"P1","on_date":"2026-04-03","trade_value":"35000"}
+{"command":"TRANSFER_CERTIFICATE","certificate_id":"RC-I","buyer_id":"P1","on_date":"2026-05-03","trade_value":"40000"}
+{"command":"ALLOCATE_CATEGORY_I","pibo_id":"P1","fy_start_year":2026,"fy_number":2,"on_date":"2026-05-04"}
+{"command":"ALLOCATE_CATEGORY_II","pibo_id":"P1","fy_start_year":2026,"fy_number":2,"on_date":"2026-05-04"}
+{"command":"CLOSE_RECYCLING_YEAR","pibo_id":"P1","category":"I","fy_start_year":2026,"on_date":"2027-03-31","request_deferral":false}
+{"command":"CLOSE_RECYCLING_YEAR","pibo_id":"P1","category":"II","fy_start_year":2026,"on_date":"2027-03-31","request_deferral":false}
+{"command":"GET_COMPLIANCE_STATEMENT","pibo_id":"P1","fy_start_year":2026,"fy_number":2}

@@ -2,6 +2,7 @@ import json
 import subprocess
 import sys
 import unittest
+from copy import deepcopy
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -9,6 +10,7 @@ from pathlib import Path
 from src.certificates.allocation import allocate_category_ii, allocate_category_iii
 from src.certificates.processor import Processor
 from src.certificates.trading import transfer_certificate
+from src.compliance.environmental_compensation import calculate_environmental_compensation
 from src.compliance.pibo import Pibo
 
 
@@ -29,6 +31,27 @@ class CarryForwardAllocationTests(unittest.TestCase):
         transfer_certificate(cert, "P1", generated, "100")
         self.certificates[identifier] = cert
         return cert
+
+    def test_expiring_eol_preserves_one_tonne_and_avoids_next_year_ec(self):
+        pibo = Pibo("P1", "Example", "Producer")
+        # FY2: 40% of 25 t. FY3: 50% of 20 t.
+        for year, amount in [(2024, "25"), (2025, "25"), (2026, "15")]:
+            pibo.record_quantity(year, "III", amount)
+        self.certificate("OLD", "III", "1", date(2026, 3, 31), kind="EOL")
+        self.certificate("MID", "III", "10", date(2026, 4, 1))
+        self.certificate("NEW", "III", "9", date(2027, 4, 1))
+
+        def next_ec(stock):
+            states = {}
+            first = allocate_category_iii(pibo, stock, 2026, 2, date(2026, 6, 1), states)
+            self.assertEqual(first["recycling_shortfall"], "0.000")
+            second = allocate_category_iii(pibo, stock, 2027, 3, date(2027, 6, 1), states)
+            return calculate_environmental_compensation(second["recycling_shortfall"], "III", False, False)
+
+        without_old = deepcopy(self.certificates)
+        del without_old["OLD"]
+        self.assertEqual(next_ec(self.certificates), Decimal("0"))
+        self.assertEqual(next_ec(without_old), Decimal("10000"))
 
     def test_prior_year_first_and_capped_then_current_year(self):
         old = self.certificate("OLD", "II", "30", date(2025, 5, 1))
