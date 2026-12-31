@@ -115,6 +115,88 @@ class StatementTests(unittest.TestCase):
         self.assertEqual(second["applications"][-1]["source_category"], "I")
         self.assertEqual(second["applications"][-1]["category"], "II")
 
+    def test_paid_historical_eol_trace_and_refund(self):
+        commands = example("category_iii_backfill")
+        commands[12]["type"] = "EOL"
+        results = run(commands + [QUERY])
+        self.assertFalse(any("error" in row for row in results), results)
+        statement = results[-1]
+        self.assertEqual(results[16]["total_applied"], "0.000")
+        self.assertEqual(statement["closed_totals"]["calculated_refunds_unrounded"], "75000.00")
+        self.assertEqual(statement["applications"][-1]["purpose"], "BACKFILL")
+        self.assertEqual(statement["applications"][-1]["tonnes"], "10.000")
+        self.assertIn("BR-11", statement["rule_ids"])
+        self.assertIn("BR-03", statement["rule_ids"])
+        self.assertIn("BR-03", statement["categories"]["III"]["rule_ids"])
+        self.assertEqual(results[-2]["rule_evaluations"][-2]["certificate_id"], "C2")
+
+    def test_deferred_historical_eol_trace_without_refund(self):
+        commands = example("deferred_fulfilment")
+        for cmd in commands:
+            if cmd.get("category") == "II":
+                cmd["category"] = "III"
+            if cmd["command"] == "ALLOCATE_CATEGORY_II":
+                cmd["command"] = "ALLOCATE_CATEGORY_III"
+        commands[11]["type"] = "EOL"
+        results = run(commands + [QUERY])
+        self.assertFalse(any("error" in row for row in results), results)
+        statement = results[-1]
+        self.assertEqual(results[15]["total_applied"], "0.000")
+        self.assertEqual(statement["applications"][-1]["purpose"], "DEFERRED_FULFILMENT")
+        self.assertIsNone(statement["closed_totals"]["calculated_refunds_unrounded"])
+        self.assertEqual(statement["closed_totals"]["ec_payable"], "0")
+        self.assertIn("BR-03", statement["rule_ids"])
+        self.assertEqual([r["rule_id"] for r in results[-2]["rule_evaluations"][-2:]],
+                         ["BR-03", "BR-09"])
+
+    def test_recycling_only_history_has_no_eol_check(self):
+        result = run(example("category_iii_backfill") + [QUERY])[-1]
+        self.assertNotIn("BR-03", result["rule_ids"])
+        self.assertIn("BR-11", result["rule_ids"])
+
+    def test_rejected_eol_plan_then_exact_shared_limit(self):
+        commands = example("category_iii_backfill")
+        commands[6].update(type="EOL", tonnes="10")
+        commands[11]["amount"] = "300000"
+        commands[12]["type"] = "EOL"
+        request = commands[15]
+        balance = dict(command="GET_CERTIFICATE_STATUS", certificate_id="C2", on_date=request["on_date"])
+        # Target 40 t. The old 10 t leaves exactly 6 t for later EOL.
+        steps = [QUERY, dict(request, tonnes="6.001"), QUERY, balance,
+                 dict(request, tonnes="6"), QUERY, dict(request, tonnes="0.001"), QUERY, balance]
+        results = run(commands[:15] + steps)
+        before, failed, unchanged, unused, accepted, exact, excess, final, status = results[-9:]
+        self.assertIn("Insufficient eligible", failed["error"])
+        self.assertEqual(unchanged, dict(before, line=unchanged["line"]))
+        self.assertEqual(unused["applied_tonnes"], "0.000")
+        self.assertEqual(accepted["backfilled_tonnes"], "6.000")
+        self.assertIn("Insufficient eligible", excess["error"])
+        self.assertEqual(final, dict(exact, line=final["line"]))
+        self.assertEqual(status["unused_valid_tonnes"], "4.000")
+        self.assertIsNone(final["closed_totals"]["calculated_refunds_unrounded"])
+        checks = [row for row in final["categories"]["III"]["rule_evaluations"]
+                  if row["event"] == "EOL_LIMIT_CHECK"]
+        self.assertEqual([row["certificate_id"] for row in checks], ["C1", "C2"])
+
+    def test_exhausted_cap_is_checked_but_only_recycling_is_consumed(self):
+        commands = example("category_iii_backfill")
+        commands[6].update(type="EOL", tonnes="16")
+        commands[11]["amount"] = "240000"
+        commands[12]["type"] = "EOL"
+        extra = [
+            dict(commands[12], id="C3", type="RECYCLING", tonnes="24", generation_date="2027-04-03"),
+            dict(commands[13], certificate_id="C3"),
+            dict(commands[14], certificate_id="C3", trade_value="24000"),
+        ]
+        results = run(commands[:15] + extra + [commands[15], QUERY])
+        self.assertFalse(any("error" in row for row in results), results)
+        statement = results[-1]
+        trace = statement["categories"]["III"]["rule_evaluations"]
+        self.assertEqual([r["certificate_id"] for r in trace if r["rule_id"] == "BR-03"],
+                         ["C1", "C2"])
+        self.assertEqual([r["certificate_id"] for r in statement["applications"]], ["C1", "C3"])
+        self.assertEqual(statement["closed_totals"]["calculated_refunds_unrounded"], "180000.00")
+
     def test_rejected_queries_do_not_mutate_history(self):
         commands = example("compliance_statement")
         results = run(commands + [dict(QUERY, fy_number=3), dict(QUERY, pibo_id="X"), QUERY])

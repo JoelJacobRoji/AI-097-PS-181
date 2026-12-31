@@ -101,3 +101,40 @@ and its other certificates already use 75 t of the 200 t processor capacity.
 
 For live coding practice, add a column to show each application's source
 category in the show function. Run the 55 t case to check the I-to-II row.
+
+## Historical EOL checks
+
+Under the provisional team interpretation, a 40 t Category III target allows
+16 t of EOL across original and later use. If 10 t was applied at close,
+a later EOL-only request for 6.001 t fails. A request for 6 t fits exactly.
+A further 0.001 t of EOL cannot count against that old obligation.
+
+The old year's rule_evaluations records EOL_LIMIT_CHECK for each eligible
+EOL candidate actually checked in a successful plan. CHECKED describes a
+decision, not consumption. When the cap is full, another recycling certificate
+can satisfy the request while the checked EOL certificate contributes nothing.
+A failed plan adds neither checks nor applications. The application journal
+shows only tonnes used. The statement reads BR-03 from this history alongside
+BR-11 for paid backfill or BR-09 for deferred fulfilment.
+
+Run python -m unittest discover -s tests -p test_compliance_statement.py -v
+for the illustrative paid, deferred, rejected, mixed and recycling-only cases.
+
+## Processor integration review
+
+Keerthi reviewed Jyothika's processor registry at 240e7e9 against the
+command runner at 0112968. All five registry tests passed in isolation.
+The following observations are integration questions for team review.
+
+| Input or operation | Current command engine | Jyothika's registration module |
+| --- | --- | --- |
+| Capacity of 0 t | Accepts registration with no valid issue capacity | Rejects registration |
+| Capacity of 1.0001 t | Rejects precision beyond kilograms | Accepts the value |
+| Processor ID with surrounding spaces | Preserves spaces | Trims spaces |
+| Certificate issuance | Processor.issue tracks FY capacity and returns a certificate | Registered processor stores details only |
+
+Agree on one ID convention for both registration and lookup and one capacity
+validation policy before switching the command runner to the registry. Keep
+one source of FY capacity usage. Recheck duplicate IDs, a split certificate,
+a transfer and an allocation in sequence once the team has agreed on the
+issuance interface. No registry or certificate behaviour changed in this review.

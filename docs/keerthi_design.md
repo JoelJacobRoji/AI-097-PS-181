@@ -31,7 +31,7 @@ Input checks reject duplicate JSON keys, nonstandard constants, missing fields, 
 
 GET_COMPLIANCE_STATEMENT reads one PIBO and FY. ApplicationJournal records newly appended rows after successful commands. Its position is separate for each category, year, PIBO and application source. This preserves same-day order and avoids replaying the first partial fulfilment on the second call.
 
-The statement reuses the company overview and closed reports. Applications include source and destination, purpose, certificate ID, date, command line and tonnes. Rule IDs summarise target calculations, recorded checks and relevant certificate histories. The detailed traces retain repeated decisions.
+The statement reuses the company overview and closed reports. Applications include source and destination, purpose, certificate ID, date, command line and tonnes. Rule IDs summarise target calculations, recorded checks and relevant certificate histories. The detailed traces retain repeated decisions. For paid and deferred fulfilment, the planner stages each BR-03 EOL limit check. Successful requests add those checks to the old year before the BR-11 or BR-09 outcome. Only positive quantities enter the application journal.
 
 A separate total includes only named closed categories. Payments and unrounded refunds remain visible separately. In the team example, 10 t of Category I shortfall and 5 t of Category II shortfall produce INR 50,000 and INR 37,500 of EC. The total is INR 87,500.
 
