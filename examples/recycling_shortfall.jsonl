@@ -1,0 +1,4 @@
+{"command":"REGISTER_PIBO","id":"P1","name":"Example PIBO","type":"Producer"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2024,"category":"II","tonnes":"100"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2025,"category":"II","tonnes":"100"}
+{"command":"CALCULATE_RECYCLING_SHORTFALL","pibo_id":"P1","fy_start_year":2026,"fy_number":2,"category":"II","verified_applied_tonnes":"30"}

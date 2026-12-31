@@ -1,0 +1,17 @@
+# Provisional recycling year-end
+
+This flow connects Category I, II and III recycling allocation totals to the BR-09 shortfall size check and BR-10 EC calculation. Category I can close only when its RC obligation is fully met; see `category_i_year_end.md`. Category IV and the final compliance statement are not covered. The limited payment and back-fulfilment flow is described in `recycling_backfill.md`.
+
+Before closing the first FY for a PIBO and category, `INITIALIZE_RECYCLING_HISTORY` requires explicit booleans for whether each of the preceding two FYs had a shortfall and whether each was deferred. These inputs must come from actual records, not an assumption that missing data means no shortfall. The example's `false` values are fictional. A deferred year must also be recorded as a shortfall. Records live only for the current command-file run.
+
+Run allocation first. `CLOSE_RECYCLING_YEAR` then closes that category on 31 March of the FY, using the allocation's target and applied quantities. Years are closed once and consecutively from the initialized first FY. Closing freezes further allocation to that obligation. An explicit boolean `request_deferral` states whether the PIBO requests deferral. A positive shortfall at or below 5% can be deferred if no deferral was recorded for the same PIBO and category in the preceding two FYs. This rolling three-FY interpretation is provisional. Otherwise EC applies to the whole shortfall using prior same-category shortfall history, including a deferred shortfall.
+
+Each allocation records certificate ID, source category, certificate type, RC flag, purpose, tonnes, whether the amount is treated as carried forward, and application date. Closing verifies that the recorded quantities add up to the applied total and snapshots the ordered list. `GET_RECYCLING_YEAR_REPORT` retrieves that snapshot for a closed FY. The report also shows the target, shortfall, deferral decision, EC payable and carried, EOL and cross-category amounts applied. It is a provisional recycling-only report, not the required complete statement.
+
+`ec_payable` is the amount calculated as payable, not proof of payment. A limited fulfilment flow for deferred recycling shortfalls is described in `deferred_fulfilment.md`; its eligibility and timing remain provisional. The report marks refunds as not implemented until the separate limited paid back-fulfilment flow calculates one. Rule tracing is partial: see `recycling_rule_trace.md`. Surplus carry-forward is not implemented. These decisions and the initial history interface must be revisited when the organisers provide clarification and official files.
+
+The report also shows recorded EC payment status and outstanding EC. `GET_RECYCLING_HISTORY` retrieves the supplied prior flags and closed years in order; see `recycling_history.md`. A refund due is kept separate from the outstanding EC balance.
+
+After a supported year is closed, an optional inventory can snapshot unused, date-valid certificate balances as currently recorded. This is not a confirmed surplus or carry-forward decision; see `unused_inventory.md`.
+
+Run `python -m src.main examples/recycling_year_end.jsonl` for a fictional example. In FY 2026-27, a target of 40 and shortfall of 2 tonnes qualifies for deferral. In FY 2027-28, a target of 50 and shortfall of 2 tonnes is within 5%, but a second deferral request is denied under the provisional rolling-window interpretation. EC is 2 × 7,500 × 1.5 = 22,500 rupees because the category also had a shortfall in the preceding FY.

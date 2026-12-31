@@ -1,0 +1,13 @@
+{"command":"REGISTER_PIBO","id":"P1","name":"Example PIBO","type":"Producer"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2024,"category":"II","tonnes":"100"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2025,"category":"II","tonnes":"100"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2024,"category":"III","tonnes":"100"}
+{"command":"RECORD_QUANTITY","pibo_id":"P1","fy_start_year":2025,"category":"III","tonnes":"100"}
+{"command":"INITIALIZE_RECYCLING_HISTORY","pibo_id":"P1","category":"II","first_fy_start_year":2026,"previous_shortfall":false,"previous_deferred":false,"earlier_shortfall":false,"earlier_deferred":false}
+{"command":"INITIALIZE_RECYCLING_HISTORY","pibo_id":"P1","category":"III","first_fy_start_year":2026,"previous_shortfall":false,"previous_deferred":false,"earlier_shortfall":false,"earlier_deferred":false}
+{"command":"ALLOCATE_CATEGORY_II","pibo_id":"P1","fy_start_year":2026,"fy_number":1,"on_date":"2026-05-01"}
+{"command":"ALLOCATE_CATEGORY_III","pibo_id":"P1","fy_start_year":2026,"fy_number":1,"on_date":"2026-05-01"}
+{"command":"CLOSE_RECYCLING_YEAR","pibo_id":"P1","category":"II","fy_start_year":2026,"on_date":"2027-03-31","request_deferral":false}
+{"command":"GET_RECYCLING_SUMMARY","pibo_id":"P1","fy_start_year":2026}
+{"command":"CLOSE_RECYCLING_YEAR","pibo_id":"P1","category":"III","fy_start_year":2026,"on_date":"2027-03-31","request_deferral":false}
+{"command":"GET_RECYCLING_SUMMARY","pibo_id":"P1","fy_start_year":2026}
