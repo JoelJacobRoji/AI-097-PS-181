@@ -28,6 +28,8 @@ class CertificateBalanceTests(unittest.TestCase):
         self.assertTrue(after["date_and_capacity_valid"])
         self.assertEqual(expired["unused_valid_tonnes"], "10.000")
         self.assertFalse(expired["date_and_capacity_valid"])
+        self.assertEqual(expired["status"], "EXPIRED")
+        self.assertEqual(expired["applied_tonnes"], "30.000")
 
     def test_backfill_updates_same_certificate_balance(self):
         commands = read_example("recycling_backfill.jsonl")
