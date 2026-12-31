@@ -1,7 +1,8 @@
 
 """Standalone certificate record and BR-05 date checks."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Optional
 from datetime import date
 from decimal import Decimal, InvalidOperation, localcontext
 
@@ -48,6 +49,14 @@ class Certificate:
     generation_date: date
     valid_tonnes: Decimal
     invalid_tonnes: Decimal
+    status: str = field(init=False, default="ISSUED")
+    owner_id: Optional[str] = field(init=False, default=None)
+    transferred_once: bool = field(init=False, default=False)
+    applied_tonnes: Decimal = field(
+        init=False, default=Decimal("0.000")
+    )
+    last_event_date: date = field(init=False)
+    rule_evaluations: list = field(init=False, default_factory=list)
 
     def __post_init__(self):
 
@@ -78,6 +87,7 @@ class Certificate:
 
         if self.valid_tonnes == 0 and self.invalid_tonnes == 0:
             raise ValueError("Issued certificate tonnes must be positive.")
+        self.last_event_date = self.generation_date
 
     def expiry_date(self) -> date:
         return date(
