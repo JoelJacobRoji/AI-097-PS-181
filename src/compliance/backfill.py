@@ -3,6 +3,7 @@
 from datetime import date
 from decimal import Decimal, InvalidOperation, ROUND_DOWN
 
+from certificate_management.lifecycle import record_application
 from src.compliance.refunds import calculate_full_shortfall_refund
 from src.compliance.shortfalls import _applied_tonnes
 
@@ -89,9 +90,7 @@ def _plan_fulfilment(history, year, on_date, certificates, needed):
 
 def _apply_fulfilment(plan, on_date, applications):
     for cert, amount in plan:
-        cert.applied_tonnes += amount
-        cert.status = "APPLIED"
-        cert.last_event_date = on_date
+        record_application(cert, amount, on_date)
         applications.append({"certificate_id": cert.certificate_id,
             "source_category": cert.category, "certificate_type": cert.certificate_type,
             "rc_flag": cert.rc_flag, "tonnes": str(amount), "applied_on": on_date.isoformat()})

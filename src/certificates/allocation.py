@@ -3,6 +3,7 @@
 from datetime import date
 from decimal import Decimal, ROUND_DOWN
 
+from certificate_management.lifecycle import record_application
 from src.compliance.obligations import calculate_category_obligations
 from src.compliance.fy_numbering import validate_fy_number
 
@@ -146,9 +147,7 @@ def allocate_category_i(pibo, certificates, fy_start_year, fy_number, on_date, a
         return available
 
     def apply(certificate, amount, purpose):
-        certificate.applied_tonnes += amount
-        certificate.status = "APPLIED"
-        certificate.last_event_date = on_date
+        record_application(certificate, amount, on_date)
         state[purpose + "_applied"] += amount
         if is_carried(certificate):
             state["carried_applied"] += amount
@@ -284,9 +283,7 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
             applied = min(applied, eol_limit - state["eol_applied"])
         if applied <= 0:
             continue
-        certificate.applied_tonnes += applied
-        certificate.status = "APPLIED"
-        certificate.last_event_date = on_date
+        record_application(certificate, applied, on_date)
         state["total_applied"] += applied
         if carried:
             state["carried_applied"] += applied
@@ -330,9 +327,7 @@ def _allocate_recycling(pibo, certificates, fy_start_year, fy_number, on_date, a
                 applied = min(applied, carry_limit - state["carried_applied"])
             if applied <= 0:
                 continue
-            certificate.applied_tonnes += applied
-            certificate.status = "APPLIED"
-            certificate.last_event_date = on_date
+            record_application(certificate, applied, on_date)
             state["total_applied"] += applied
             state["cross_applied"] += applied
             if carried:

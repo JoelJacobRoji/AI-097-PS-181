@@ -7,10 +7,7 @@ from decimal import Decimal
 from .certificate import Certificate, as_tonnes
 
 
-class RuleError(ValueError):
-    def __init__(self, rule_id, message):
-        super().__init__(message)
-        self.rule_id = rule_id
+from src.rule_error import RuleError
 
 
 def update_expiry(cert: Certificate, on_date: date) -> str:
@@ -20,7 +17,7 @@ def update_expiry(cert: Certificate, on_date: date) -> str:
 
     if on_date < cert.last_event_date:
         raise RuleError(
-            "BR-05", "Certificate events must be in date order."
+            "BR-05", "Certificate events must be processed in date order"
         )
 
     outstanding = (
@@ -38,6 +35,7 @@ def update_expiry(cert: Certificate, on_date: date) -> str:
         cert.rule_evaluations.append({
             "rule_id": "BR-05",
             "event": "EXPIRY_TRANSITION",
+            "outcome": "EXPIRED",
             "on_date": on_date.isoformat()
         })
 
@@ -50,12 +48,12 @@ def list_certificate(cert: Certificate, on_date: date) -> None:
 
     if cert.status == "EXPIRED":
         raise RuleError(
-            "BR-05", "Expired certificate cannot be listed."
+            "BR-05", "Only an issued, unexpired certificate can be listed"
         )
 
     if cert.status != "ISSUED" or cert.applied_tonnes > 0:
         raise RuleError(
-            "BR-12", "Only an unapplied issued certificate can be listed."
+            "BR-12", "Only an issued, unexpired, unapplied certificate can be listed"
         )
 
     if cert.valid_tonnes <= 0:
@@ -63,6 +61,10 @@ def list_certificate(cert: Certificate, on_date: date) -> None:
 
     cert.status = "LISTED"
     cert.last_event_date = on_date
+    cert.rule_evaluations.append({
+        "rule_id": "BR-05", "event": "LISTING_DATE_CHECK",
+        "outcome": "VALID", "on_date": on_date.isoformat()
+    })
 
 
 def record_transfer(
@@ -77,17 +79,15 @@ def record_transfer(
 
     if cert.status == "EXPIRED":
         raise RuleError(
-            "BR-05", "Expired certificate cannot be transferred."
+            "BR-05", "Only a listed, unexpired certificate can be transferred"
         )
 
-    if (
-        cert.transferred_once
-        or cert.applied_tonnes > 0
-        or cert.status != "LISTED"
-    ):
-        raise RuleError(
-            "BR-12", "Certificate is not eligible for transfer."
-        )
+    if cert.transferred_once:
+        raise RuleError("BR-12", "A certificate can be transferred only once")
+    if cert.applied_tonnes > 0:
+        raise RuleError("BR-12", "An applied certificate cannot be transferred")
+    if cert.status != "LISTED":
+        raise RuleError("BR-12", "Only a listed, unexpired certificate can be transferred")
 
     if (
         cert.valid_tonnes < 1
@@ -97,10 +97,14 @@ def record_transfer(
             "BR-12", "Transfer requires a whole lot of at least one tonne."
         )
 
-    cert.owner_id = buyer_id.strip()
+    cert.owner_id = buyer_id
     cert.transferred_once = True
     cert.status = "TRANSFERRED"
     cert.last_event_date = on_date
+    cert.rule_evaluations.append({
+        "rule_id": "BR-05", "event": "TRANSFER_DATE_CHECK",
+        "outcome": "VALID", "on_date": on_date.isoformat()
+    })
 
 
 def record_application(

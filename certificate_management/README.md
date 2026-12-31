@@ -26,7 +26,10 @@ Project: PS-181
 - Certificate lifecycle: 8 tests.
 - Certificate trading: 12 tests.
 
-All 38 independent tests and 306 existing team tests passed.
+Before integration, all 38 independent tests and 311 team tests passed.
+The command engine now delegates to the shared package; see
+[certificate integration handoff](../docs/jyothika_certificate_integration.md)
+for interface changes and verification.
 
 ## Pending Clarifications and Integration
 
@@ -35,8 +38,7 @@ All 38 independent tests and 306 existing team tests passed.
 - Confirm trading fee rounding and zero-value trade policy.
 - Confirm revocation conditions and fully applied certificate expiry.
 - Confirm exact lifecycle error rule IDs.
-- Connect buyer registration validation to the PIBO module.
-- Integrate with allocation, command processing and reporting.
+- Retest reporting and year-end behavior with Keerthi after the integration PR is merged.
 - Verify official sample inputs and expected outputs when available.
 
 Current implementation follows provisional chronological issuance,

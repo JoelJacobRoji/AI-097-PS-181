@@ -132,6 +132,7 @@ class TradingTests(unittest.TestCase):
         ):
             with self.subTest(value=value):
                 cert = self.make_certificate()
+                trace_before = list(cert.rule_evaluations)
 
                 with self.assertRaises(ValueError):
                     transfer_certificate(
@@ -141,7 +142,7 @@ class TradingTests(unittest.TestCase):
                 self.assertEqual(cert.status, "LISTED")
                 self.assertIsNone(cert.owner_id)
                 self.assertFalse(cert.transferred_once)
-                self.assertEqual(cert.rule_evaluations, [])
+                self.assertEqual(cert.rule_evaluations, trace_before)
 
     def test_invalid_buyer_does_not_transfer(self):
         cert = self.make_certificate()

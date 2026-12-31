@@ -31,7 +31,7 @@ def as_tonnes(value) -> Decimal:
             recorded = amount.quantize(Decimal("0.001"))
 
     except InvalidOperation as exc:
-        raise ValueError("Invalid or unsupported tonne quantity.") from exc
+        raise ValueError("Invalid or unsupported tonne quantity (invalid number or too large).") from exc
 
     if recorded != amount:
         raise ValueError("Tonnes must not exceed three decimal places.")
@@ -79,9 +79,6 @@ class Certificate:
         if not 2 <= self.generation_date.year <= 9997:
             raise ValueError("Generation date is outside the supported range.")
 
-        self.certificate_id = self.certificate_id.strip()
-        self.processor_id = self.processor_id.strip()
-
         self.valid_tonnes = as_tonnes(self.valid_tonnes)
         self.invalid_tonnes = as_tonnes(self.invalid_tonnes)
 
@@ -103,3 +100,13 @@ class Certificate:
             self.valid_tonnes > 0
             and self.generation_date <= on_date < self.expiry_date()
         )
+
+    def update_expiry(self, on_date: date) -> str:
+        """Compatibility entry point used by the command engine."""
+        from .lifecycle import update_expiry
+        return update_expiry(self, on_date)
+
+    def list_for_trade(self, on_date: date) -> None:
+        """Compatibility entry point used by the command engine."""
+        from .lifecycle import list_certificate
+        list_certificate(self, on_date)
