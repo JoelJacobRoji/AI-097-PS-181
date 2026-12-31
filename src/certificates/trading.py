@@ -27,6 +27,11 @@ def transfer_certificate(certificate, buyer_id, on_date, trade_value):
     if certificate.transferred_once:
         raise RuleError("BR-12",
                         "A certificate can be transferred only once")
+    if certificate.applied_tonnes > 0:
+        raise RuleError(
+            "BR-12",
+            "An applied or partially applied certificate cannot be transferred"
+        )
     if certificate.status != "LISTED":
         raise RuleError("BR-05" if certificate.status == "EXPIRED" else "BR-12",
                         "Only a listed, unexpired certificate can be transferred")
