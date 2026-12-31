@@ -57,38 +57,19 @@ class Certificate:
             raise ValueError("Check date must be a date")
         return self.valid_tonnes > 0 and self.generation_date <= on_date < self.expiry_date()
 
-    
     def update_expiry(self, on_date):
         """Update expiry as of a date without permitting time to move backwards."""
         if type(on_date) is not date:
             raise ValueError("Event date must be a date")
-
         if on_date < self.last_event_date:
-            raise RuleError(
-                "BR-05",
-                "Certificate events must be processed in date order"
-            )
-
-        outstanding = (
-            self.status in ("ISSUED", "LISTED", "TRANSFERRED")
-            or (
-                self.status == "APPLIED"
-                and self.applied_tonnes < self.valid_tonnes
-            )
-        )
-
-        if on_date >= self.expiry_date() and outstanding:
+            raise RuleError("BR-05",
+                            "Certificate events must be processed in date order")
+        if on_date >= self.expiry_date() and self.status in ("ISSUED", "LISTED", "TRANSFERRED"):
             self.status = "EXPIRED"
             self.last_event_date = on_date
-            self.rule_evaluations.append({
-                "rule_id": "BR-05",
-                "event": "EXPIRY_TRANSITION",
-                "outcome": "EXPIRED",
-                "on_date": on_date.isoformat()
-            })
-
+            self.rule_evaluations.append({"rule_id": "BR-05", "event": "EXPIRY_TRANSITION",
+                                          "outcome": "EXPIRED", "on_date": on_date.isoformat()})
         return self.status
-
 
     def list_for_trade(self, on_date):
         """List a valid issued certificate; lifecycle interpretation is provisional."""

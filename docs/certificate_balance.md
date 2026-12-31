@@ -13,7 +13,7 @@ In the example, a 45-tonne certificate crosses the processor's 40-tonne capacity
 
 The unused balance is an accounting quantity, not proof that it can be applied or traded. Ownership, category, date, lifecycle, carry-forward limits and other rules must also be checked. `date_and_capacity_valid` checks only generation date, expiry date and a positive valid quantity; it does not perform those other checks or guarantee that any balance is unused.
 
-Under BR-05, a partially applied certificate with an unused valid balance transitions to EXPIRED on or after its expiry date when expiry is checked. Previously applied tonnes, ownership and capacity records are preserved. The remaining unused balance is retained for accounting but cannot be applied or traded after expiry. Fully consumed certificates retain their existing APPLIED status pending clarification of the lifecycle rules.
+Under the current provisional lifecycle, a partially applied certificate stays `APPLIED` even after its expiry date. The report can therefore show `APPLIED`, a positive unused balance and `date_and_capacity_valid: false` together. Do not treat that balance as usable after expiry. Lifecycle details and official output format remain subject to clarification.
 
 The status result also includes a partial certificate rule trace covering capacity, selected date checks, expiry transitions and completed transfers. See `certificate_rule_trace.md` for exactly which operations are recorded and how failed operations can discover expiry.
 
