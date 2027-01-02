@@ -9,7 +9,7 @@ The engine and tests use the standard library.
 
 ~~~text
 python -m src.main --fail-on-error examples/compliance_statement.jsonl
-python -m unittest discover -s tests -q
+python scripts/run_tests.py
 ~~~
 
 The last JSON line is a read-only statement for one PIBO and FY. The team
@@ -26,7 +26,7 @@ for the distinction between checking a certificate and using its tonnes.
 
 ## Current runnable slice
 
-The provisional command runner supports PIBO and processor registration, target calculations, limited certificate trading and allocation, recycling year-end calculations, and restricted fulfilment and refund examples. It does not yet implement the full compliance engine: in particular, Category I RC shortfalls and Category IV year-end remain unresolved, and final reporting is incomplete. Commands and output use a temporary JSON-lines format, not an official sample format.
+The JSON Lines runner uses the shared certificate ledger for registration, issuance, trading, allocation and historical fulfilment. GET_COMPLIANCE_STATEMENT returns a provisional report per PIBO and FY. See the [team decision log](docs/compliance_decisions.md) for unsupported cases and the [five-minute demo](docs/demo_outline.md) for a reproducible walkthrough.
 
 From the repository root, run:
 
@@ -160,7 +160,7 @@ To see the provisional Category II recycling year-end and deferral example:
 python -m src.main examples/recycling_year_end.jsonl
 ```
 
-The flow requires explicit prior-year history and outputs EC payable, not proof of payment. After closing, it can retrieve a provisional recycling-only report with applied certificate IDs and amounts in order. It records a partial trace of allocation, year-end deferral, EC and supported back-fulfilment rule evaluations; the complete rule-ID report, surplus carry-forward and a complete compliance statement are not yet implemented. See `docs/recycling_rule_trace.md` and `docs/recycling_year_end.md` for details and limitations.
+Closing requires prior-year history. EC payable and recorded payments are separate. The year report retains allocations, deferral, EC and historical checks. GET_COMPLIANCE_STATEMENT adds cross-category application order and certificate evidence. See [trace scope](docs/statement_guide.md) and [year-end calculations](docs/recycling_year_end.md).
 
 For a chronological recycling history with recorded EC payments and outstanding amounts, run:
 
@@ -229,21 +229,36 @@ python -m src.main --fail-on-error examples/command_error_handling.jsonl
 
 The example intentionally contains an error. These options and the default behavior are described in `docs/command_error_handling.md`.
 
-Run the tests with:
+## Run all tests
 
-```text
+From the repository root use `python scripts/run_tests.py -v` (or `py scripts/run_tests.py` on Windows).
+The runner discovers the command tests and root modules separately. This branch
+has 328 tests under tests/ and 38 at the root. The seven shared certificate
+integration tests and ten reporting cases are already included in the 328.
+
+To run the suites separately or focus on the integration boundaries:
+
+~~~text
 python -m unittest discover -s tests -v
-```
+python -m unittest test_certificate test_certificate_capacity test_certificate_lifecycle test_certificate_trading test_processor -v
+python -m unittest discover -s tests -p test_certificate_integration.py -v
+python -m unittest discover -s tests -p test_reporting_integration.py -v
+python -m unittest discover -s tests -p test_compliance_statement.py -v
+~~~
+
+The command_error_handling, fy_number_consistency and quantity_consistency
+examples intentionally contain rejected lines. Run those without --fail-on-error
+when demonstrating continuation. The other examples should complete cleanly.
 
 ## Current limits
 
-Records live only for the duration of a command-file run. Allocation beyond the limited Category I, II and III slices, certificate revocation, partial transfers, Category I year-end with an RC shortfall, Category IV year-end processing, broader deferred-fulfilment and refund scenarios, complete rule-ID reporting and final compliance statements are not yet connected. Several rule interpretations, FY numbering, rounding details and the official input/output format remain pending clarification. See the notes in `docs/`.
+Each run starts empty. Confirmed surplus, revocation instructions, partial transfers, RC-deficit EC, Category IV closure and exact organiser outputs remain open. Only closed categories contribute to financial totals. See [certificate integration](docs/jyothika_certificate_integration.md).
 
-For the preliminary PIBO/compliance review and its provisional decisions, see `docs/compliance_audit.md` and `docs/compliance_decisions.md`. They are not a final project audit or the complete team decision log.
+The [preliminary audit](docs/compliance_audit.md) records the earlier baseline. See the [current team decisions](docs/compliance_decisions.md) for the integrated scope.
 
-For the PIBO/compliance contribution to the team design and integration handoff, see `docs/compliance_module_design.md`. The complete team design PDF still needs to be prepared.
+See [PIBO and compliance design](docs/compliance_module_design.md) and the [integrated team draft PDF](output/pdf/AI-097-PS-181_Design_Draft.pdf).
 
-A team design draft is available at `output/pdf/AI-097-PS-181_Design_Draft.pdf`, with editable text in `docs/design_draft.md`. It describes current gaps and must be reviewed and updated after integration. To regenerate it after editing, install `reportlab` and run `python scripts/render_design_draft.py`; the application itself does not require ReportLab.
+Edit `docs/design_draft.md` and run `python scripts/render_design_draft.py` with ReportLab installed to regenerate the draft. The engine itself needs only the standard library. Team review, official file verification and the recorded demo link are still pending. The team-supplied deadline is 16 January 2027. Confirm updates on the original organiser thread.
 
 For the current test coverage and qualifications for the assignment's listed boundary cases, see `docs/mandatory_edge_review.md`.
 

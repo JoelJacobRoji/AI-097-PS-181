@@ -14,4 +14,4 @@ Records are currently held in memory for a single run. A provisional command run
 
 The runner now also supports limited certificate, trade, allocation, EC, refund and rule-trace flows described elsewhere in `docs/`. It does not yet provide file persistence or a full compliance statement. Its error messages and command format are provisional and must be checked against official materials. The model and interfaces may change as the shared project design develops.
 
-Run all tests from the checkout root: `python -m unittest discover -s tests -v`.
+Run all tests from the checkout root: `python scripts/run_tests.py -v`.

@@ -9,7 +9,7 @@ From the repository root, run the following in PowerShell.
 ~~~powershell
 python -m src.main --fail-on-error examples/compliance_statement.jsonl
 python -m unittest discover -s tests -p test_compliance_statement.py -v
-python -m unittest discover -s tests -q
+python scripts/run_tests.py
 ~~~
 
 Append a query to a copy of the input file after the events you want to see.
@@ -120,7 +120,7 @@ BR-11 for paid backfill or BR-09 for deferred fulfilment.
 Run python -m unittest discover -s tests -p test_compliance_statement.py -v
 for the illustrative paid, deferred, rejected, mixed and recycling-only cases.
 
-## Processor integration review
+## Historical processor review before PR #5
 
 Keerthi reviewed Jyothika's processor registry at 240e7e9 against the
 command runner at 0112968. All five registry tests passed in isolation.
@@ -133,8 +133,17 @@ The following observations are integration questions for team review.
 | Processor ID with surrounding spaces | Preserves spaces | Trims spaces |
 | Certificate issuance | Processor.issue tracks FY capacity and returns a certificate | Registered processor stores details only |
 
-Agree on one ID convention for both registration and lookup and one capacity
-validation policy before switching the command runner to the registry. Keep
-one source of FY capacity usage. Recheck duplicate IDs, a split certificate,
-a transfer and an allocation in sequence once the team has agreed on the
-issuance interface. No registry or certificate behaviour changed in this review.
+PR #5 integrated a shared processor ledger. Command IDs still preserve spaces while registry helpers trim them. See [current interfaces](jyothika_certificate_integration.md).
+
+## Integrated reporting after PR #5
+
+The existing status describes available records. The added year_end_status
+marks CLOSED, OPEN, OPEN_RC_SHORTFALL, MISSING_RC_INPUT, UNRESOLVED or a
+missing history/allocation. Category IV estimates remain separate caller
+assertions. A rejected closure leaves EC unavailable.
+
+- An owned EXPIRY_TRANSITION contributes BR-05 in its observation FY even without a purchase or use then. It does not repeat an earlier BR-12 transfer. Failed actions remain on their own command lines.
+- Category III eol_applied is the figure at closure. historical_eol_applied is the sum of later paid and deferred EOL applications. total_eol_applied combines them. Checks alone consume nothing.
+- carry_forward_limit and carry_forward_applied refer to the destination FY. carry_forward_review compares carried entries with prior snapshots. Missing evidence requires review and never becomes a zero balance.
+- unused_inventory_date dates the captured unused balance. carry_out_preview shows compatible_tonnes, next_recycling_target, limit and max_tonnes. These snapshot values may be stale after later activity. Eligibility remains NOT_VERIFIED even if every application reconciles.
+- In the mixed inventory regression, 20 t remain at 31 March. Of that stock 6 t expires the next day. Only 14 t passes the date/type filter, and the 50 t next target caps potential use at 5 t. No statement command consumes stock.
