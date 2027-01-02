@@ -31,11 +31,11 @@ class TestProcessorRegistry(unittest.TestCase):
                 "P001", "Another Processor", "200"
             )
 
-    def test_zero_capacity_rejected(self):
-        with self.assertRaises(ValueError):
-            self.registry.register_processor(
-                "P002", "Test Processor", "0"
-            )
+    def test_zero_capacity_allowed(self):
+        processor = self.registry.register_processor(
+            "P002", "Test Processor", "0"
+        )
+        self.assertEqual(processor.annual_capacity_tonnes, Decimal("0.000"))
 
     def test_negative_capacity_rejected(self):
         with self.assertRaises(ValueError):

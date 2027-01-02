@@ -6,6 +6,10 @@ from .certificate import Certificate
 from .lifecycle import record_transfer
 
 
+class TradeCalculationError(ValueError):
+    """Arithmetic failure, distinct from malformed trade input."""
+
+
 def calculate_trade_fees(trade_value):
     """Return exact, unrounded buyer charges for the total trade value."""
 
@@ -14,20 +18,20 @@ def calculate_trade_fees(trade_value):
 
     try:
         value = Decimal(trade_value)
+    except DecimalException as exc:
+        raise ValueError("Trade value must be a valid decimal number") from exc
+    if not value.is_finite() or value < 0:
+        raise ValueError("Trade value must be finite and non-negative")
 
-        if not value.is_finite() or value < 0:
-            raise ValueError("Trade value must be finite and non-negative.")
-
+    try:
         with localcontext() as context:
             context.prec = max(28, len(value.as_tuple().digits) + 8)
             context.traps[Inexact] = True
-
             fee = value * Decimal("0.005")
             gst = fee * Decimal("0.18")
             total = fee + gst
-
     except DecimalException as exc:
-        raise ValueError("Invalid or unsupported trade value.") from exc
+        raise TradeCalculationError("Unsupported trade calculation") from exc
 
     return {
         "platform_fee": fee,

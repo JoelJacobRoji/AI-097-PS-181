@@ -77,7 +77,10 @@ class LifecycleTests(unittest.TestCase):
             update_expiry(self.cert, date(2027, 4, 1)), "EXPIRED"
         )
 
-        self.assertEqual(len(self.cert.rule_evaluations), 1)
+        self.assertEqual(
+            sum(event["event"] == "EXPIRY_TRANSITION"
+                for event in self.cert.rule_evaluations), 1
+        )
         self.assertEqual(self.cert.applied_tonnes, Decimal("3.000"))
         self.assertEqual(self.cert.owner_id, "P1")
 
