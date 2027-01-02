@@ -5,6 +5,7 @@ from datetime import date
 from decimal import Decimal
 
 from src.compliance.carry_forward_preview import preview_carry_forward
+from src.compliance.carry_forward_reconciliation import reconcile_carry_forward
 from src.compliance.company_overview import get_company_overview
 from src.compliance.obligations import calculate_category_obligations
 from src.compliance.recycled_content import calculate_recycled_content_obligation
@@ -87,12 +88,46 @@ def _certificate_rules(pibo_id, year, certificates, applications):
         purchases = [row["on_date"] for row in events
                      if row["event"] == "WHOLE_CERTIFICATE_TRANSFER"
                      and start <= row["on_date"] <= end]
-        if cert_id not in used and not purchases:
-            continue
-        through = max(purchases + [used.get(cert_id, "")])
-        evidence[cert_id] = sorted({event["rule_id"] for event in events
-                                    if event.get("on_date", "") <= through})
+        # An owned certificate can expire in a year with no purchase or use.
+        ids = {event["rule_id"] for event in events
+               if event["event"] == "EXPIRY_TRANSITION" and start <= event["on_date"] <= end}
+        if cert_id in used or purchases:
+            through = max(purchases + [used.get(cert_id, "")])
+            ids.update(event["rule_id"] for event in events if event["on_date"] <= through)
+        if ids:
+            evidence[cert_id] = sorted(ids)
     return evidence
+
+
+def _year_end_status(category, status, targets, report):
+    """Keep the existing allocation status separate from year-end readiness."""
+    if category == "IV":
+        return "UNRESOLVED"
+    if status == "CLOSED":
+        return "CLOSED"
+    if category == "I" and "recycling_target" in targets and "rc_target" not in targets:
+        return "MISSING_RC_INPUT"
+    if not report:
+        return status
+    if category == "I" and Decimal(report["rc_shortfall"]) > 0:
+        return "OPEN_RC_SHORTFALL"
+    return "OPEN"
+
+
+def _carry_preview(pibo, history, year, number, states):
+    """Describe a snapshot, never current availability or verified surplus."""
+    try:
+        preview = preview_carry_forward(pibo, history, year, number + 1, states)
+    except ValueError as exc:
+        return {"status": "UNAVAILABLE", "reason": str(exc), "eligibility_status": "NOT_VERIFIED"}
+    return {
+        "status": "PROVISIONAL_UPPER_BOUND", "eligibility_status": "NOT_VERIFIED",
+        "next_fy_start_year": preview["next_fy_start_year"],
+        "next_recycling_target": str(preview["next_recycling_target"]),
+        "compatible_tonnes": str(preview["snapshot_date_type_compatible_tonnes"]),
+        "limit": str(preview["carry_forward_limit"]),
+        "max_tonnes": str(preview["max_under_cap_before_other_rules"]),
+    }
 
 
 def compliance_statement(pibo, year, number, states, histories, certificates, journal):
@@ -101,6 +136,14 @@ def compliance_statement(pibo, year, number, states, histories, certificates, jo
     applications = deepcopy(journal.entries.get((pibo.pibo_id, year), []))
     evidence = _certificate_rules(pibo.pibo_id, year, certificates, applications)
     all_rules = {rule for ids in evidence.values() for rule in ids}
+    review = reconcile_carry_forward(pibo.pibo_id, year, states, histories)
+    limits = {check["category"]: check["carry_limit"] for check in review["cap_checks"]}
+    # Keep the ordered journal as the only statement list of applications.
+    carry_review = {key: review[key] for key in ("source_fy_start_year", "review_status", "eligibility_status")}
+    carry_review["certificates"] = [
+        {key: value for key, value in item.items() if key != "applications"}
+        for item in review["certificates"]
+    ]
     categories = {}
     for category, section in overview["categories"].items():
         report = section.get("report", {})
@@ -115,6 +158,9 @@ def compliance_statement(pibo, year, number, states, histories, certificates, jo
             status = "NO_ALLOCATION" if targets else "NO_QUANTITY_HISTORY"
         row = {"status": status, **targets, "rule_ids": sorted(rules),
                "rule_evaluations": trace}
+        row["year_end_status"] = _year_end_status(category, status, targets, report)
+        if category in limits:
+            row["carry_forward_limit"] = limits[category]
         if category == "IV":
             row["fulfilment_status"] = "UNRESOLVED"
         if report:
@@ -124,23 +170,20 @@ def compliance_statement(pibo, year, number, states, histories, certificates, jo
                       "cross_category_applied", "deferral_status", "ec_payable", "ec_paid",
                       "ec_outstanding", "payment_status", "remaining_shortfall", "backfilled_tonnes",
                       "deferred_fulfilled_tonnes", "refund_due_unrounded", "refunds_status",
-                      "unused_inventory_status", "unused_valid_tonnes_total", "unused_certificates",
+                      "unused_inventory_status", "unused_inventory_date", "unused_valid_tonnes_total", "unused_certificates",
                       "carry_forward_surplus_status"):
             if field in report:
                 row[field] = report[field]
         if report.get("unused_inventory_status") == "CAPTURED_PROVISIONAL" and year < 9998:
-            # A preview is an upper bound only. Missing next-year RC input can block it.
-            history = histories[(pibo.pibo_id, category)]
-            try:
-                preview = preview_carry_forward(pibo, history, year, number + 1, states)
-            except ValueError as exc:
-                row["carry_out_preview"] = {"status": "UNAVAILABLE", "reason": str(exc)}
-            else:
-                row["carry_out_preview"] = {
-                    "status": "PROVISIONAL_UPPER_BOUND",
-                    "limit": str(preview["carry_forward_limit"]),
-                    "max_tonnes": str(preview["max_under_cap_before_other_rules"]),
-                }
+            row["carry_out_preview"] = _carry_preview(
+                pibo, histories[(pibo.pibo_id, category)], year, number, states)
+        if category == "III" and status == "CLOSED":
+            # Preserve eol_applied at close. Only positive recorded applications count.
+            later = report["backfill_applications"] + report["deferred_applications"]
+            eol = sum((Decimal(item["tonnes"]) for item in later
+                       if item["certificate_type"] == "EOL"), Decimal("0.000"))
+            row["historical_eol_applied"] = str(eol)
+            row["total_eol_applied"] = str(Decimal(row["eol_applied"]) + eol)
         categories[category] = row
 
     # Only aggregate closed categories. Gross EC and unrounded refunds stay separate.
@@ -155,5 +198,5 @@ def compliance_statement(pibo, year, number, states, histories, certificates, jo
 
     return {"pibo_id": pibo.pibo_id, "name": pibo.name, "fy_start_year": year, "fy_number": number,
             "report_status": "PROVISIONAL", "categories": categories,
-            "applications": applications, "closed_totals": totals,
+            "applications": applications, "closed_totals": totals, "carry_forward_review": carry_review,
             "certificate_rule_ids": evidence, "rule_ids": sorted(all_rules)}
