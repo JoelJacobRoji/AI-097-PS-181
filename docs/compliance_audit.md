@@ -1,5 +1,7 @@
 # Preliminary PIBO and compliance audit
 
+**Historical baseline.** The counts and outstanding tasks below describe the original review. After PR #5 the baseline was 318 engine and 38 root tests. The reporting branch adds ten tests. Run `python scripts/run_tests.py` for both suites. See [statement guide](statement_guide.md) and [team decisions](compliance_decisions.md) for the current implementation.
+
 Reviewed against the original PS-181 assignment on 29 December 2026. This is a preliminary audit of the current Python implementation, not a declaration that the whole assignment or the individual module is complete. The official sample files, expected outputs and organiser answers were not available for this review.
 
 ## Audit outcome and priorities

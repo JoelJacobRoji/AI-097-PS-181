@@ -77,4 +77,4 @@ shared balance and no reuse. Run both suites:
     python -m unittest discover -s tests -q
     python -m unittest test_processor test_certificate test_certificate_capacity test_certificate_lifecycle test_certificate_trading -q
 
-Team members should retest on the updated main after merge.
+After PR #5, 318 engine and 38 root tests passed on merged main. The reporting branch adds ten cases covering observed expiry, statement scope, rejected trades, carry evidence and historical totals. Run `python scripts/run_tests.py` for both suites.

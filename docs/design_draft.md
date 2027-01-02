@@ -1,6 +1,6 @@
 # AI-097 / PS-181 - Design document (draft)
 
-Status: draft for team review. This describes the intended requirements and current implementation, not a final compliance statement. Official sample data and organiser clarifications were unavailable when prepared. Update this document after integration and before submission.
+Integrated draft for team review. The team has tested the examples below. Official sample data and exact error mappings remain unavailable.
 
 ## 1. Project and team
 
@@ -14,9 +14,9 @@ These are the agreed module responsibilities. All members contribute to implemen
 
 ## 2. Scope and workflow
 
-The intended flow is to register PIBOs and processors; record category-wise annual quantities; ingest and validate certificates; process dated trades and allocations; calculate each year's obligations and shortfalls; decide deferral or EC; process supported later fulfilment and refunds; and print a compliance statement for every PIBO and FY. The actual sequence follows the command file and event dates. Processing is currently in memory, and the JSON-lines input and outputs are provisional.
+The engine registers PIBOs and processors, records annual quantities and validates issued certificates. Dated commands trade and allocate stock, close recycling years, record payments and settle supported historical gaps. Each statement covers one PIBO and FY.
 
-The current code has limited working slices of these flows. The final compliance statement, full lifecycle and rule-ID/error reporting are not complete. A caller-asserted Category IV estimate is not verified compliance.
+The team command format is provisional. Process one JSON object per nonblank line. A physical line number connects the command, any error and the application journal. Duplicate keys and malformed fields fail before dispatch. A rejected lifecycle action can still observe an actual expiry. Unknown official mappings remain open.
 
 ## 3. Entities and shared data
 
@@ -28,43 +28,65 @@ The current code has limited working slices of these flows. The final compliance
 
 Financial years use their start year (for example, 2026 means FY 2026-27). Decimal arithmetic is used for quantities and monetary calculations. Records do not persist between command-file runs.
 
-## 4. Certificate lifecycle
+The controller in src/main.py validates commands, stores the working records and calls the domain modules. The certificate package handles issuance, lifecycle and trade. Allocation selects eligible stock. Compliance calculates financial results. Statement queries read those records without spending stock or settling money.
 
-The assignment describes ISSUED -> LISTED -> TRANSFERRED -> APPLIED, with EXPIRED and REVOKED terminal states. The current implementation covers a limited issued/listed/transferred/applied path and expiry checks. Revocation, partial transfers, remaining lifecycle interactions and exact error rule IDs require further work. The transition handling and any partial-balance status must be reviewed with the team and against organiser clarification.
+---
 
-## 5. Business rules
+## 4. Business rules and implementation boundaries
 
-- BR-01 - Target base: average the previous two FY quantities per category; if fewer than two years of history exist, use the latest available quantity. Tonnes are kept to three decimals. Missing-year gaps and rounding choices remain provisional.
+- BR-01 - Target base: average the previous two FY quantities per category. If fewer than two years of history exist, use the latest available quantity. Tonnes are kept to three decimals. Missing-year gaps and rounding choices remain provisional.
 - BR-02 - Recycling targets: FY1 rates are I 50%, II 30%, III 30%, each rising by 10 percentage points annually to caps of 80%, 70% and 60%. Category IV has a 100% end-of-life composting target instead of a recycling target. FY1's calendar mapping and the IV base remain unconfirmed.
 - BR-03 - EOL certificates are restricted to Category III and at most 40% of its obligation. The interaction with Category IV composting evidence needs clarification.
-- BR-04 - Category I has a separate recycled-content target of 30% of current-FY quantity. Eligible RC tonnes meet this target first; only excess can meet Category I recycling. The current year-end flow blocks all Category I cases with an RC shortfall.
-- BR-05 - Certificates are usable in their generation FY and the following FY; expiry starts on 1 April of FY+2.
-- BR-06 - Processor issuance must respect annual capacity; excess is invalidated FIFO and a straddling certificate is split into valid and invalid tonnes. The exact FIFO interpretation remains provisional.
-- BR-07 - Certificates normally match their category; Category I recycling may meet up to 10% of the Category II target after Category II certificates are exhausted. Cross-category and other allocation interactions require integration review.
+- BR-04 - Category I has a separate recycled-content target of 30% of current-FY quantity. Eligible RC tonnes meet this target first. Only excess can meet Category I recycling. The current year-end flow blocks all Category I cases with an RC shortfall.
+- BR-05 - Certificates are usable in their generation FY and the following FY. Expiry starts on 1 April of FY+2.
+- BR-06 - Processor issuance must respect annual capacity. Excess is invalidated FIFO and a straddling certificate is split into valid and invalid tonnes. The exact FIFO interpretation remains provisional.
+- BR-07 - Certificates normally match their category. Category I recycling may meet up to 10% of the Category II target after Category II certificates are exhausted. A carried Category II balance blocked by its cap still blocks substitution provisionally.
 - BR-08 - Apply the stated order: certificates expiring this FY, oldest generation date, RC before plain recycling before EOL, then certificate ID ascending. RC-first and category restrictions also apply.
-- BR-09 - Surplus valid certificates roll to the next FY, subject to a 10% category-target cap. A shortfall up to 5% may be deferred once per category in any three FYs; otherwise EC applies to the whole shortfall. The code's prior-generation-year and rolling-window interpretations are provisional; an unused snapshot is not proof of surplus eligibility.
-- BR-10 - EC rates per tonne are I 5,000 rupees, II 7,500, III 10,000 and IV 5,000. Use the stated previous-shortfall multipliers and round half-up to the rupee per category. Actual Category IV year-end and Category I RC-shortfall EC remain unresolved.
+- BR-09 - Surplus valid certificates roll to the next FY, subject to a 10% category-target cap. A shortfall up to 5% may be deferred once per category in any three FYs. Otherwise EC applies to the whole shortfall. The code's prior-generation-year and rolling-window interpretations are provisional. An unused snapshot is not proof of surplus eligibility.
+- BR-10 - EC rates per tonne are I 5,000 rupees, II 7,500, III 10,000 and IV 5,000. Use 1.5x for a shortfall in the immediately preceding FY or 2x for both preceding FYs in the same category and round half-up to the rupee per category. Actual Category IV year-end and Category I RC-shortfall EC remain unresolved.
 - BR-11 - Later fulfilment with certificates generated after the shortfall FY can produce an EC refund: 75% within one year, 60% within two, 40% within three and 0% later. The same tonnes cannot also fulfil the current FY. The code calculates one provisional unrounded refund after full fulfilment, with restricted certificate eligibility and provisional anniversary treatment.
 - BR-12 - A certificate may be transferred once, while unapplied and within its trading period, in whole-tonne lots of at least one tonne. The buyer pays a 0.5% platform fee plus 18% GST on that fee. Current code supports whole-certificate transfers only.
 
-## 6. Current modules and interface boundaries
+---
 
-The command runner is in src/main.py. PIBO and compliance logic lives in src/compliance, while processor, trading and allocation slices live in src/certificates. The runner holds shared dictionaries for PIBOs, processors, certificates, allocation states and year histories during one run.
+## 5. Shared certificate lifecycle and interfaces
 
-Category I allocation stores RC and recycling separately. Recycling year-end uses the allocation records and history for the same PIBO and category. Paid back-fulfilment updates the same certificate balances used for current-year allocation. Optional inventory snapshots and carry-forward previews are review aids; they are not final eligibility decisions.
+The assignment uses ISSUED -> LISTED -> TRANSFERRED -> APPLIED, with EXPIRED and REVOKED terminal. After PR #5 the command adapters in src/certificates delegate to certificate_management. Processor.issue owns the FY capacity ledger. The standalone CapacityManager reads the same processor usage. One command certificate dictionary holds both valid and applied tonnes.
 
-The proposed per-PIBO and FY final statement must include targets, ordered certificate IDs and applied tonnes, carry-forward, shortfalls, EC, refunds and every fired rule ID. This complete output and exact trade/lifecycle error IDs are still outstanding.
+- BR-06 currently accepts zero registered capacity and positive issuance. Within each FY, issue in generation order with same-day ties in command order. A 45 t issue against 40 t available yields 40 valid and 5 invalid tonnes.
+- A registered buyer purchases the listed valid lot once. On INR 10,000 the fee is INR 50 and GST is INR 9. The provisional engine keeps fees unrounded. Command IDs preserve exact text. Standalone convenience lookups trim spaces.
+- record_application updates the same balance for current, deferred and paid use. After 30 of the 40 valid tonnes are consumed, 10 remain. A status check at expiry marks this outstanding balance EXPIRED. The 30 t history survives. Fully consumed APPLIED records retain their status provisionally.
 
-## 7. Validation and testing
+## 6. Allocation and year-end decisions
 
-Run the existing suite with: python -m unittest discover -s tests
+The allocation module filters ownership, source category, date, status and remaining balance before ordering candidates. Each pass respects the applicable RC, EOL, substitution and carried limits. The allocation key combines PIBO, year and destination category. Repeated commands reuse the same cumulative totals.
 
-The current suite tests arithmetic, invalid inputs, certificate allocation and balances, year-end outcomes, refunds and the assignment's listed boundary scenarios. The multi-category example demonstrates RC-first, certificate order and EC. A shared-balance test verifies that a certificate's tonnes used for an old shortfall are not reused for a current target.
+RecyclingYearHistory requires prior flags and sequential closure on 31 March. Joel's compliance calculations use the recorded target and applied tonnes. A granted deferral prevents EC. Otherwise the category rate and history multiplier apply to the full gap. Only named closed categories enter the total. Unpaid EC, recorded payments and calculated refunds are distinct.
 
-These are team-created examples, not official output comparisons. The mandatory edge-case review and compliance audit in docs explain qualifications. Exact visible expected-output comparison, other branches, complete project integration and a final audit remain to be done.
+## 7. Historical fulfilment
 
-## 8. Open decisions and submission
+The provisional paid path requires full recorded EC payment. Only supported eligible certificates generated after the old year and in the fulfilment FY may be used. Prior-FY stock remains excluded until carry treatment is clarified. Completion date determines the single refund, with exact anniversaries included provisionally. Deferred settlement uses separate history without a refund.
 
-The decision log records the current working interpretations. Category I RC shortfall remains unresolved and must not produce year-end EC. Category IV remains an unverified estimate and is not closed. One refund after full fulfilment uses the completion date as Joel's provisional choice. The team must revisit these and other pending questions when 10 SECONDS responds.
+A 40 t Category III target permits 16 t EOL. If 10 t was used at closure, only 6 t remains for later EOL. Both paths stage BR-03 checks while planning. Failed plans add no applications or checks. On success the history records checked candidates, while only positive quantities appear in the journal.
 
-Before submission, integrate and review the modules; complete the required flows, statement, rule IDs and error handling; validate against official files if supplied; finalise this design PDF and the complete decision log; update the README; and provide the five-minute demo link. The announced submission deadline is 16 January 2027.
+---
+
+## 8. Reporting and reconciliation
+
+GET_COMPLIANCE_STATEMENT reads a PIBO and FY in the same run. The journal appends each new application once in command order, including same-day entries and later fulfilment against the old year. It records certificate ID, source, destination, purpose, date and tonnes. A repeated query does not change balances.
+
+- Recorded category checks and certificate provenance supply rule IDs. An expiry observation contributes BR-05 to its own year without replaying an earlier trade. Rejected commands retain their line-level errors. Chronology, capacity and lifecycle error IDs remain provisional.
+- A 31 March snapshot can contain 20 t unused, including 6 t expiring on 1 April. Of 14 t compatible by date and type, at most 5 t could count against a 50 t next target. Only later applications establish usage. Reconciliation compares recorded use with the source snapshot and destination cap. Eligibility stays unverified.
+- With a 30 t RC target and 40 t flagged, reserve 30 t first. The remaining 10 t plus 40 t plain leaves 10 t against a 60 t recycling target. Category II applies 35 t against 40 t. The two base EC amounts are INR 50,000 and INR 37,500. The team example totals INR 87,500.
+
+## 9. Verification and demonstration
+
+Run python scripts/run_tests.py -v from the repository root. It discovers tests/ and the standalone root modules separately. The reporting branch has 328 engine tests including seven shared certificate integration tests and ten reporting tests, plus 38 standalone tests. Use python -m src.main --fail-on-error examples/compliance_statement.jsonl to reproduce the example.
+
+Team tests cover capacity splits, date boundaries, trade rejection, same-day ordering, RC-first use, exact EOL limits, deferral windows, expiry, isolation and refund anniversaries. The team fixtures demonstrate supported behaviour. Exact organiser output compatibility awaits official files.
+
+## 10. Open decisions and submission
+
+Category I stays open with any RC shortfall. Category IV remains a caller-asserted estimate without verified closure. Confirm FY numbering, FIFO ties, surplus evidence, revocation authority, partial trades, refund rounding and official command and error formats. See docs/compliance_decisions.md for owners and decisions.
+
+Draft pending team review. The reported deadline is 16 January 2027. Check the original organiser thread for updates. Reconcile visible outputs when supplied, approve the design, record the five-minute demo from docs/demo_outline.md and add the real video link to the README before submission.

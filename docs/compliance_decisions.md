@@ -1,6 +1,6 @@
-# Provisional compliance decision log
+# AI-097 team decision log (provisional)
 
-These are implementation choices, not organiser confirmations. Review and update them when clarification or official files arrive. This log covers the PIBO and compliance work; the full project decision log must also include the other modules and integration.
+This is the integrated working record for PS-181. Assignment percentages, precedence and validity periods come from the original brief. The interpretations below are provisional. Revisit them against organiser replies, official input and visible output. Retain the prior decision and reason when recording a change.
 
 | Topic | Current behaviour | Reason and follow-up |
 | --- | --- | --- |
@@ -15,3 +15,19 @@ These are implementation choices, not organiser confirmations. Review and update
 | Category III EOL for an old shortfall | Allow eligible current-FY EOL certificates for paid or deferred Category III fulfilment, with original and later EOL applications sharing 40% of the old target. Record BR-03 checks in the original year only when the fulfilment plan succeeds. | Joel chose this provisional interpretation. Retain the exclusion of RC-flagged EOL and previous-FY certificates; confirm the EOL interaction with the organisers. |
 | Refund boundaries | Include exact one-, two- and three-year anniversaries in the 75%, 60% and 40% brackets; leave amounts unrounded. | This is a provisional interpretation of "within"; confirm the boundary and refund rounding with the organisers. |
 | Late quantity records | Reject a command that would alter an already allocated target base or obligation. | Prevents inconsistent existing allocations; correct the input and rerun, as no correction/rollback workflow exists. |
+
+## Shared implementation and outstanding questions
+
+| Area | Current choice | Review owner and dependency |
+| --- | --- | --- |
+| Command and errors | Python 3.10+, one JSON object per nonblank line, physical line numbers, no duplicate keys, decimal strings and YYYY-MM-DD. Process in file order. By default report input errors and continue. | Keerthi. Confirm official grammar, visible output and error precedence. |
+| Ownership and IDs | One command dictionary per entity, keyed by exact IDs. Blank IDs fail. Standalone registry helpers trim surrounding spaces. | Jyothika. Confirm normalization before changing lookups. |
+| BR-05 | Shared lifecycle records outstanding partially applied balances as EXPIRED on observation from 1 April FY+2. Fully used APPLIED records retain that status but fail date checks. No automatic reversal. REVOKED is terminal. | Jyothika. Clarify revocation authority, past applications and direct untraded use. |
+| BR-06 | One processor ledger per FY across categories. Accept zero capacity, issue positive tonnes, split valid and invalid portions, reject earlier dates after later issuance in that FY. Same-day order follows the file. | Jyothika. Confirm FIFO direction, ties and out-of-order inputs. |
+| BR-12 | Registered buyer, listed certificate, one transfer of the whole valid lot in integer tonnes. Nonnegative value, unrounded buyer fees and GST. | Jyothika. Confirm partial trading, zero price and fee rounding. |
+| BR-03 and BR-04 | Cap Category III EOL at 40% of the recycling target, floor at kilogram precision and exclude flagged EOL. Reserve Category I flagged tonnes first. RC and recycling share the prior-year limit. | Keerthi and Joel. Confirm target bases and RC deficit treatment. |
+| BR-07 and BR-08 | Apply own stock first. Remaining own II stock blocked by carry cap still prevents substitution. Allow I flagged substitution only after recorded RC satisfaction. Floor 10% of original II target and share destination carry cap. Sort by expiry, generation, type and ID within each pass. | Keerthi. Confirm blocked-stock exhaustion and RC interaction. |
+| BR-09 evidence | Actual use, snapshot, compatible stock and next-year ceiling are separate. A match with the source snapshot documents quantities only. Eligibility remains unverified. | Joel and Keerthi. Confirm surplus definition, ownership timing and category treatment. |
+| BR-10 | Charge the whole nondeferred shortfall, apply the same-category prior-year multiplier and round half up per category. Sum only closed EC. Payments and refunds stay separate. | Joel. Verify history flags and official reporting. |
+| Rule evidence | Include category decisions, purchase and use provenance, and owned expiry observations for the requested FY. Keep failures on command lines. BR-05 chronology, BR-06 capacity and BR-12 lifecycle mappings are provisional. | Keerthi and Jyothika. Confirm exact organiser IDs. |
+| Release | Draft for review. Team deadline 16 January 2027. No newer instruction verified. | All members. Check the original thread, final files, design approval and real demo URL before submission. |

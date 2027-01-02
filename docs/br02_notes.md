@@ -6,4 +6,4 @@ The BR-01 target base is multiplied by the applicable BR-02 recycling rate. Cate
 
 Pending clarification: the mapping of FY1 to calendar dates; whether the Category IV 100% target uses the BR-01 base; how composting is fulfilled under BR-03; and rounding targets to three decimals. For now this code uses the supplied base for Category IV and half-up target rounding, clearly as provisional interpretations. It does not decide which certificates can fulfil composting.
 
-Run all tests from the repository root: `python -m unittest discover -s tests -v`.
+Run all tests from the repository root: `python scripts/run_tests.py -v`.

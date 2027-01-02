@@ -37,7 +37,7 @@ A separate total includes only named closed categories. Payments and unrounded r
 
 ## 6. Verification and review
 
-The test suite checks exact caps, repeat commands, capacity splits, rejected trades, historical fulfilment, same-day order, PIBO isolation, deterministic CLI output, carry previews and refund snapshots. Run python -m unittest discover -s tests -q at the repository root.
+The test suite checks exact caps, repeat commands, capacity splits, rejected trades, historical fulfilment, same-day order, PIBO isolation, deterministic CLI output, carry previews and refund snapshots. Run python scripts/run_tests.py at the repository root for both suites.
 
 JSON Lines, rule attribution for lifecycle failures, cap rounding and all examples remain provisional. Category IV fulfilment, Category I EC with an RC deficit and previous-year backfill eligibility remain open. Exact output comparison requires the organiser files. See docs/statement_guide.md for decisions and viva exercises.
 
@@ -45,4 +45,4 @@ JSON Lines, rule attribution for lifecycle failures, cap rounding and all exampl
 
 Run python -m src.main --fail-on-error examples/compliance_statement.jsonl and inspect the last line. Compare the four application entries with the two category totals. Reverse the two allocation commands in a copy to demonstrate the Category II substitution ceiling. With 4 t diverted to Category II, the gaps become 14 t for I and 1 t for II. Gross EC becomes INR 77,500.
 
-Retain the existing command order, balance fields and certificate rule history when integrating. Recheck the provisional lifecycle mappings with Jyothika and the RC shortfall and refund assumptions with Joel. Keep the original overview available to existing callers.
+PR #5 integrated the shared processor and certificate interfaces. The statement shows expiry in its observation year and distinguishes recorded carry usage from a provisional preview. The overview remains available. Confirm unresolved interpretations before final release.

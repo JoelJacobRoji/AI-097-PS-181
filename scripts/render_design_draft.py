@@ -8,7 +8,7 @@ from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,7 +35,7 @@ def main():
                               fontSize=12, leading=15, textColor=colors.HexColor("#176584"),
                               spaceBefore=10, spaceAfter=6, keepWithNext=True))
     styles.add(ParagraphStyle(name="DraftBody", parent=styles["BodyText"], fontName="Helvetica",
-                              fontSize=9.5, leading=14, spaceAfter=7))
+                              fontSize=10, leading=14, spaceAfter=7))
     styles.add(ParagraphStyle(name="DraftBullet", parent=styles["DraftBody"], leftIndent=12,
                               firstLineIndent=-9, spaceAfter=5))
 
@@ -44,7 +44,9 @@ def main():
         line = line.strip()
         if not line:
             continue
-        if line.startswith("# "):
+        if line == "---":
+            story.append(PageBreak())
+        elif line.startswith("# "):
             story.append(Paragraph(escape(line[2:]), styles["DraftTitle"]))
         elif line.startswith("## "):
             story.append(Paragraph(escape(line[3:]), styles["DraftHeading"]))
