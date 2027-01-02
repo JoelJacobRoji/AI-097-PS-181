@@ -15,6 +15,8 @@ The unused balance is an accounting quantity, not proof that it can be applied o
 
 Under the integrated lifecycle, an outstanding partially applied certificate becomes EXPIRED when checked on or after expiry. Fully consumed certificates retain APPLIED provisionally. Both fail the date check. The original applications remain visible.
 
+After a partial trade, `parent_certificate_id` and `retained_after_partial_trade` identify the separately recorded processor-held remainder. `revoked_on` records an unused certificate's revocation date. A retained, expired or revoked balance is not automatically usable just because the date-and-capacity check succeeds.
+
 The status result also includes a partial certificate rule trace covering capacity, selected date checks, expiry transitions and completed transfers. See `certificate_rule_trace.md` for exactly which operations are recorded and how failed operations can discover expiry.
 
 ## Allocation across years

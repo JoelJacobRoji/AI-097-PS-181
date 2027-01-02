@@ -1,6 +1,6 @@
-# AI-097 / PS-181 - Design document (draft)
+# AI-097 / PS-181 - Team design document
 
-Integrated draft for team review. The team has tested the examples below. Official sample data and exact error mappings remain unavailable.
+This document describes the current implementation and explicitly identifies provisional rules. Team review, official sample data and exact error mappings remain outstanding.
 
 ## 1. Project and team
 
@@ -45,7 +45,7 @@ The controller in src/main.py validates commands, stores the working records and
 - BR-09 - Surplus valid certificates roll to the next FY, subject to a 10% category-target cap. A shortfall up to 5% may be deferred once per category in any three FYs. Otherwise EC applies to the whole shortfall. The code's prior-generation-year and rolling-window interpretations are provisional. An unused snapshot is not proof of surplus eligibility.
 - BR-10 - EC rates per tonne are I 5,000 rupees, II 7,500, III 10,000 and IV 5,000. Use 1.5x for a shortfall in the immediately preceding FY or 2x for both preceding FYs in the same category and round half-up to the rupee per category. Actual Category IV year-end and Category I RC-shortfall EC remain unresolved.
 - BR-11 - Later fulfilment with certificates generated after the shortfall FY can produce an EC refund: 75% within one year, 60% within two, 40% within three and 0% later. The same tonnes cannot also fulfil the current FY. The code calculates one provisional unrounded refund after full fulfilment, with restricted certificate eligibility and provisional anniversary treatment.
-- BR-12 - A certificate may be transferred once, while unapplied and within its trading period, in whole-tonne lots of at least one tonne. The buyer pays a 0.5% platform fee plus 18% GST on that fee. Current code supports whole-certificate transfers only.
+- BR-12 - A certificate may be transferred once, while unapplied and within its trading period, in whole-tonne lots of at least one tonne. A provisional partial trade splits out a processor-held remainder that cannot be traded again. The buyer pays a 0.5% platform fee plus 18% GST on that fee.
 
 ---
 
@@ -54,7 +54,7 @@ The controller in src/main.py validates commands, stores the working records and
 The assignment uses ISSUED -> LISTED -> TRANSFERRED -> APPLIED, with EXPIRED and REVOKED terminal. After PR #5 the command adapters in src/certificates delegate to certificate_management. Processor.issue owns the FY capacity ledger. The standalone CapacityManager reads the same processor usage. One command certificate dictionary holds both valid and applied tonnes.
 
 - BR-06 currently accepts zero registered capacity and positive issuance. Within each FY, issue in generation order with same-day ties in command order. A 45 t issue against 40 t available yields 40 valid and 5 invalid tonnes.
-- A registered buyer purchases the listed valid lot once. On INR 10,000 the fee is INR 50 and GST is INR 9. The provisional engine keeps fees unrounded. Command IDs preserve exact text. Standalone convenience lookups trim spaces.
+- A registered buyer purchases a whole or partial listed valid lot once. A partial trade records the seller's remainder under a new ID. Unused, unexpired certificates can be revoked; applied tonnes cannot be revoked. On INR 10,000 the fee is INR 50 and GST is INR 9. The provisional engine keeps fees unrounded. Command IDs preserve exact text. Standalone convenience lookups trim spaces.
 - record_application updates the same balance for current, deferred and paid use. After 30 of the 40 valid tonnes are consumed, 10 remain. A status check at expiry marks this outstanding balance EXPIRED. The 30 t history survives. Fully consumed APPLIED records retain their status provisionally.
 
 ## 6. Allocation and year-end decisions
@@ -81,12 +81,12 @@ GET_COMPLIANCE_STATEMENT reads a PIBO and FY in the same run. The journal append
 
 ## 9. Verification and demonstration
 
-Run python scripts/run_tests.py -v from the repository root. It discovers tests/ and the standalone root modules separately. The reporting branch has 328 engine tests including seven shared certificate integration tests and ten reporting tests, plus 38 standalone tests. Use python -m src.main --fail-on-error examples/compliance_statement.jsonl to reproduce the example.
+Run python scripts/run_tests.py -v from the repository root. It discovers tests/ and the standalone root modules separately, including certificate integration and reporting tests. Use python -m src.main --fail-on-error examples/compliance_statement.jsonl to reproduce the example.
 
 Team tests cover capacity splits, date boundaries, trade rejection, same-day ordering, RC-first use, exact EOL limits, deferral windows, expiry, isolation and refund anniversaries. The team fixtures demonstrate supported behaviour. Exact organiser output compatibility awaits official files.
 
 ## 10. Open decisions and submission
 
-Category I stays open with any RC shortfall. Category IV remains a caller-asserted estimate without verified closure. Confirm FY numbering, FIFO ties, surplus evidence, revocation authority, partial trades, refund rounding and official command and error formats. See docs/compliance_decisions.md for owners and decisions.
+Category I stays open with any RC shortfall. Category IV remains a caller-asserted estimate without verified closure. Confirm FY numbering, FIFO ties, surplus evidence, revocation authority, retained-lot restrictions, refund rounding and official command and error formats. See docs/compliance_decisions.md for owners and decisions.
 
-Draft pending team review. The reported deadline is 16 January 2027. Check the original organiser thread for updates. Reconcile visible outputs when supplied, approve the design, record the five-minute demo from docs/demo_outline.md and add the real video link to the README before submission.
+The reported deadline is 16 January 2027. Check the original organiser thread for updates. Reconcile visible outputs when supplied, review the design, record the five-minute demo from docs/demo_outline.md and add the real video link to the README before submission.

@@ -78,7 +78,13 @@ To see a provisional certificate listing and transfer with buyer fees, run:
 python -m src.main examples/certificate_trade.jsonl
 ```
 
-This currently transfers all valid tonnes as a whole lot; partial-transfer and lifecycle details await clarification. See `docs/certificate_trading.md`.
+The original example transfers the whole valid lot. The provisional partial-trade and revocation example is:
+
+```text
+python -m src.main --fail-on-error examples/partial_trade_revocation.jsonl
+```
+
+See `docs/certificate_trading.md` for split balances, the issuing-processor seller, the one-transfer restriction and revocation limits.
 
 To see the limited Category II recycling allocation flow, run:
 
@@ -232,9 +238,8 @@ The example intentionally contains an error. These options and the default behav
 ## Run all tests
 
 From the repository root use `python scripts/run_tests.py -v` (or `py scripts/run_tests.py` on Windows).
-The runner discovers the command tests and root modules separately. This branch
-has 328 tests under tests/ and 38 at the root. The seven shared certificate
-integration tests and ten reporting cases are already included in the 328.
+The runner discovers the command-engine tests under tests/ and the standalone
+certificate tests at the root. Integration and reporting tests are included once.
 
 To run the suites separately or focus on the integration boundaries:
 
@@ -252,13 +257,13 @@ when demonstrating continuation. The other examples should complete cleanly.
 
 ## Current limits
 
-Each run starts empty. Confirmed surplus, revocation instructions, partial transfers, RC-deficit EC, Category IV closure and exact organiser outputs remain open. Only closed categories contribute to financial totals. See [certificate integration](docs/jyothika_certificate_integration.md).
+Each run starts empty. Confirmed surplus, revocation authority and effects, retained-lot restrictions, RC-deficit EC, Category IV closure and exact organiser outputs remain open. Only closed categories contribute to financial totals. Partial trading and unused-certificate revocation follow the documented provisional choices. See [certificate integration](docs/jyothika_certificate_integration.md).
 
 The [preliminary audit](docs/compliance_audit.md) records the earlier baseline. See the [current team decisions](docs/compliance_decisions.md) for the integrated scope.
 
-See [PIBO and compliance design](docs/compliance_module_design.md) and the [integrated team draft PDF](output/pdf/AI-097-PS-181_Design_Draft.pdf).
+See [PIBO and compliance design](docs/compliance_module_design.md) and the [integrated team design PDF](output/pdf/AI-097-PS-181_Design.pdf).
 
-Edit `docs/design_draft.md` and run `python scripts/render_design_draft.py` with ReportLab installed to regenerate the draft. The engine itself needs only the standard library. Team review, official file verification and the recorded demo link are still pending. The team-supplied deadline is 16 January 2027. Confirm updates on the original organiser thread.
+Edit `docs/design.md` and run `python scripts/render_design.py` with ReportLab installed to regenerate the PDF. The engine itself needs only the standard library. Team review, official file verification and the recorded demo link are still pending. The team-supplied deadline is 16 January 2027. Confirm updates on the original organiser thread.
 
 For the current test coverage and qualifications for the assignment's listed boundary cases, see `docs/mandatory_edge_review.md`.
 

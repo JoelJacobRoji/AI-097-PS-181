@@ -42,4 +42,5 @@ for interface changes and verification.
 - Verify official sample inputs and expected outputs when available.
 
 Current implementation follows provisional chronological issuance,
-whole-certificate trading and unrounded fee calculations.
+one whole or partial trade with a processor-held remainder, unused-only
+revocation and unrounded fee calculations. See docs/certificate_trading.md.

@@ -53,12 +53,13 @@ This is an interface compatibility choice, not an official normalization policy.
   no longer accepts extra fractional precision (e.g. 1.0001).
 - Fully consumed APPLIED certificates retain their status after expiry;
   the date check returns false. Confirm this with the team/organisers.
-- REVOKED remains terminal. No new revoke command: authority, triggers,
-  effect on already applied amounts and error mappings are unresolved.
-- Transfers still require the full valid balance to be a whole-tonne lot
-  of at least 1 t; partial whole-tonne trades (e.g. 3 t of 10 t) need
-  a decision on ownership, remaining quantity and the one-transfer restriction.
-  Fee rounding and zero-price trades remain provisional.
+- Joel selected unused-only revocation and one partial whole-tonne trade.
+  `REVOKE_CERTIFICATE` is available for unused, unexpired certificates;
+  authority and official error mappings remain unresolved.
+- A partial trade assigns the selected lot to the buyer and creates a
+  separate processor-held remainder. Under the provisional one-transfer
+  interpretation, that remainder cannot be traded again. See
+  `certificate_trading.md`. Fee rounding and zero-price trades remain provisional.
 - BR-05 is used for expiry/date ordering, BR-06 for capacity/no valid tonnes
   and BR-12 for unsupported trade eligibility; expiry takes priority when
   the certificate has transitioned to EXPIRED. Application-state/balance

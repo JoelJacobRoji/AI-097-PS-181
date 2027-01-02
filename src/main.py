@@ -9,7 +9,9 @@ from src.rule_error import RuleError
 from src.command_input import command_date, parse_command_line
 from src.certificates.allocation import allocate_category_i, allocate_category_ii, allocate_category_iii
 from src.certificates.processor import Processor
-from src.certificates.trading import transfer_certificate
+from src.certificates.trading import transfer_certificate, transfer_partial_certificate
+from certificate_management.certificate import as_tonnes
+from certificate_management.lifecycle import revoke_certificate
 from src.compliance.backfill import backfill_recycling, fulfil_deferred_recycling, record_ec_payment
 from src.compliance.category_i_report import get_category_i_report
 from src.compliance.carry_forward_preview import preview_carry_forward
@@ -66,7 +68,7 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
         return {"certificate_id": certificate_id, "on_date": on_date.isoformat(),
                 "date_and_capacity_valid": certificate.is_date_and_capacity_valid(on_date)}
 
-    if action in ("LIST_CERTIFICATE", "TRANSFER_CERTIFICATE", "GET_CERTIFICATE_STATUS"):
+    if action in ("LIST_CERTIFICATE", "TRANSFER_CERTIFICATE", "GET_CERTIFICATE_STATUS", "REVOKE_CERTIFICATE"):
         certificate_id = command["certificate_id"]
         if not isinstance(certificate_id, str) or certificate_id not in certificates:
             raise ValueError("Certificate is not registered")
@@ -74,14 +76,42 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
         certificate = certificates[certificate_id]
         if action == "LIST_CERTIFICATE":
             certificate.list_for_trade(on_date)
+        elif action == "REVOKE_CERTIFICATE":
+            revoke_certificate(certificate, on_date)
         elif action == "TRANSFER_CERTIFICATE":
             buyer_id = command["buyer_id"]
             if not isinstance(buyer_id, str) or buyer_id not in pibos:
                 raise ValueError("Buyer PIBO is not registered")
-            fees = transfer_certificate(certificate, buyer_id, on_date, command["trade_value"])
-            return {"certificate_id": certificate_id, "status": certificate.status,
+            remainder = None
+            if "tonnes" in command:
+                try:
+                    amount = as_tonnes(command["tonnes"])
+                except ValueError as exc:
+                    raise RuleError("BR-12", str(exc)) from exc
+                if amount < 1 or amount != amount.to_integral_value() or amount > certificate.valid_tonnes:
+                    raise RuleError("BR-12", "Transfer requires an available whole-tonne lot of at least one tonne")
+                if amount != certificate.valid_tonnes:
+                    remainder_id = command.get("remainder_certificate_id")
+                    if not isinstance(remainder_id, str) or not remainder_id.strip():
+                        raise ValueError("Partial trade requires remainder_certificate_id")
+                    if remainder_id in certificates:
+                        raise ValueError("Remainder certificate ID is already registered")
+                    fees, remainder = transfer_partial_certificate(
+                        certificate, buyer_id, on_date, command["trade_value"], amount, remainder_id)
+                    certificates[remainder_id] = remainder
+                else:
+                    fees = transfer_certificate(certificate, buyer_id, on_date, command["trade_value"])
+            else:
+                fees = transfer_certificate(certificate, buyer_id, on_date, command["trade_value"])
+            result = {"certificate_id": certificate_id, "status": certificate.status,
                     "owner_id": certificate.owner_id,
                     **{key: str(value) for key, value in fees.items()}}
+            if remainder is not None:
+                result.update({"transferred_tonnes": str(certificate.valid_tonnes),
+                               "remainder_certificate_id": remainder.certificate_id,
+                               "remainder_tonnes": str(remainder.valid_tonnes),
+                               "seller_processor_id": remainder.processor_id})
+            return result
         else:
             certificate.update_expiry(on_date)
             return {"certificate_id": certificate_id, "status": certificate.status,
@@ -94,6 +124,9 @@ def execute_command(command, pibos, processors, certificates, allocation_states,
                     "invalid_tonnes": str(certificate.invalid_tonnes),
                     "applied_tonnes": str(certificate.applied_tonnes),
                     "unused_valid_tonnes": str(certificate.valid_tonnes - certificate.applied_tonnes),
+                    "parent_certificate_id": certificate.parent_certificate_id,
+                    "retained_after_partial_trade": certificate.retained_after_partial_trade,
+                    "revoked_on": certificate.revoked_on,
                     "date_and_capacity_valid": certificate.is_date_and_capacity_valid(on_date),
                     "rule_ids_status": "PARTIAL",
                     "rule_evaluations": [dict(entry) for entry in certificate.rule_evaluations]}
@@ -273,6 +306,7 @@ def run_commands(lines, stop_on_error=False):
     for line_number, line in enumerate(lines, 1):
         if not line.strip():
             continue
+        command = None
         try:
             command = parse_command_line(line)
             # Leave enough precision for stored kg-precision quantities and EC.
@@ -292,6 +326,11 @@ def run_commands(lines, stop_on_error=False):
             result = {"error": str(exc), "rule_id": exc.rule_id}
         except ValueError as exc:
             result = {"error": str(exc)}
+        if ("error" in result and isinstance(command, dict)
+                and command.get("command") in ("LIST_CERTIFICATE", "TRANSFER_CERTIFICATE", "REVOKE_CERTIFICATE")
+                and result.get("rule_id") is None):
+            result["rule_id"] = None
+            result["rule_id_status"] = "UNRESOLVED"
         results.append({"line": line_number, **result})
         if stop_on_error and "error" in result:
             break

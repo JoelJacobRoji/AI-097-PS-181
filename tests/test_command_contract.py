@@ -42,9 +42,12 @@ class CommandContractTests(unittest.TestCase):
 
     def test_input_errors_do_not_get_business_rule_ids(self):
         query = dict(command="GET_COMPANY_OVERVIEW", pibo_id="P", fy_start_year=True, fy_number=1)
-        for row in run(PIBO, query, dict(PIBO, id=[]), dict(TRADE, buyer_id=""))[1:]:
+        rows = run(PIBO, query, dict(PIBO, id=[]), dict(TRADE, buyer_id=""))
+        for row in rows[1:3]:
             self.assertIn("error", row)
             self.assertNotIn("rule_id", row)
+        self.assertIsNone(rows[3]["rule_id"])
+        self.assertEqual(rows[3]["rule_id_status"], "UNRESOLVED")
 
     def test_expiry_vs_lot_and_repeat_transfer(self):
         expired = run(PIBO, PROCESSOR, ISSUE, LIST, dict(TRADE, on_date="2027-04-01"))

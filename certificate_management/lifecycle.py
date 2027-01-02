@@ -51,7 +51,7 @@ def list_certificate(cert: Certificate, on_date: date) -> None:
             "BR-05", "Only an issued, unexpired certificate can be listed"
         )
 
-    if cert.status != "ISSUED" or cert.applied_tonnes > 0:
+    if cert.status != "ISSUED" or cert.applied_tonnes > 0 or cert.retained_after_partial_trade:
         raise RuleError(
             "BR-12", "Only an issued, unexpired, unapplied certificate can be listed"
         )
@@ -68,9 +68,12 @@ def list_certificate(cert: Certificate, on_date: date) -> None:
 
 
 def record_transfer(
-    cert: Certificate, buyer_id: str, on_date: date
-) -> None:
-    """Record a whole-certificate transfer; caller validates buyer registration and fees."""
+    cert: Certificate, buyer_id: str, on_date: date, lot_tonnes=None, remainder_id=None
+):
+    """Record a transfer and return any remainder for the caller to register.
+
+    The caller validates buyer registration, fees and remainder-ID uniqueness.
+    """
 
     if not isinstance(buyer_id, str) or not buyer_id.strip():
         raise ValueError("Buyer ID is required.")
@@ -82,20 +85,32 @@ def record_transfer(
             "BR-05", "Only a listed, unexpired certificate can be transferred"
         )
 
-    if cert.transferred_once:
+    if cert.transferred_once or cert.retained_after_partial_trade:
         raise RuleError("BR-12", "A certificate can be transferred only once")
     if cert.applied_tonnes > 0:
         raise RuleError("BR-12", "An applied certificate cannot be transferred")
     if cert.status != "LISTED":
         raise RuleError("BR-12", "Only a listed, unexpired certificate can be transferred")
 
-    if (
-        cert.valid_tonnes < 1
-        or cert.valid_tonnes != cert.valid_tonnes.to_integral_value()
-    ):
+    lot = cert.valid_tonnes if lot_tonnes is None else as_tonnes(lot_tonnes)
+    if lot < 1 or lot != lot.to_integral_value() or lot > cert.valid_tonnes:
         raise RuleError(
             "BR-12", "Transfer requires a whole lot of at least one tonne."
         )
+
+    remainder = None
+    if lot < cert.valid_tonnes:
+        if not isinstance(remainder_id, str) or not remainder_id.strip() or remainder_id == cert.certificate_id:
+            raise ValueError("A distinct remainder certificate ID is required")
+        remainder = Certificate(remainder_id, cert.processor_id, cert.category, cert.certificate_type,
+                                cert.rc_flag, cert.generation_date, cert.valid_tonnes - lot,
+                                cert.invalid_tonnes)
+        remainder.parent_certificate_id = cert.certificate_id
+        remainder.retained_after_partial_trade = True
+        remainder.last_event_date = on_date
+        remainder.rule_evaluations = [dict(entry) for entry in cert.rule_evaluations]
+        cert.valid_tonnes = lot
+        cert.invalid_tonnes = Decimal("0.000")
 
     cert.owner_id = buyer_id
     cert.transferred_once = True
@@ -105,6 +120,19 @@ def record_transfer(
         "rule_id": "BR-05", "event": "TRANSFER_DATE_CHECK",
         "outcome": "VALID", "on_date": on_date.isoformat()
     })
+    return remainder
+
+
+def revoke_certificate(cert: Certificate, on_date: date) -> None:
+    """Provisionally revoke only an unused, unexpired certificate."""
+    update_expiry(cert, on_date)
+    if cert.status not in ("ISSUED", "LISTED", "TRANSFERRED"):
+        raise RuleError(None, "Only an unused, unexpired certificate can be revoked")
+    if cert.applied_tonnes != 0:
+        raise RuleError(None, "A certificate with applied tonnes cannot be revoked")
+    cert.status = "REVOKED"
+    cert.revoked_on = on_date.isoformat()
+    cert.last_event_date = on_date
 
 
 def record_application(

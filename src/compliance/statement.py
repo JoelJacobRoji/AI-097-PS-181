@@ -86,7 +86,7 @@ def _certificate_rules(pibo_id, year, certificates, applications):
             continue
         events = cert.rule_evaluations
         purchases = [row["on_date"] for row in events
-                     if row["event"] == "WHOLE_CERTIFICATE_TRANSFER"
+                     if row["event"] in ("WHOLE_CERTIFICATE_TRANSFER", "PARTIAL_CERTIFICATE_TRANSFER")
                      and start <= row["on_date"] <= end]
         # An owned certificate can expire in a year with no purchase or use.
         ids = {event["rule_id"] for event in events

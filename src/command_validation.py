@@ -14,6 +14,7 @@ REQUIRED = {
     "ISSUE_CERTIFICATE": "processor_id id generation_date category tonnes type rc_flag",
     "CHECK_CERTIFICATE_DATE_CAPACITY": CERT_EVENT,
     "LIST_CERTIFICATE": CERT_EVENT,
+    "REVOKE_CERTIFICATE": CERT_EVENT,
     "TRANSFER_CERTIFICATE": CERT_EVENT + " buyer_id trade_value",
     "GET_CERTIFICATE_STATUS": CERT_EVENT,
     "CALCULATE_OBLIGATIONS": TARGET + " category",

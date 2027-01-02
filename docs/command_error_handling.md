@@ -52,7 +52,10 @@ rule_id alongside line and error for the following certificate failures.
 | BR-06 | Listing with zero valid capacity or out-of-order issuance within a processor FY |
 | BR-12 | Invalid listing or trade state, second transfer, or invalid whole lot |
 
-The first failing domain check supplies the ID. Expiry may change certificate
+The first failing domain check supplies the ID. When a listing, trade or
+revocation error has no established mapping, its result instead includes
+`rule_id: null` and `rule_id_status: UNRESOLVED`. This explicitly flags the
+missing mapping; it is not an official rule ID. Expiry may change certificate
 status even on rejection. Missing inputs, unknown IDs and invalid decimal
 strings are input errors. The assignment gives no separate lifecycle ID.
 The mappings above, especially chronology and listing, await organiser

@@ -52,6 +52,9 @@ class Certificate:
     status: str = field(init=False, default="ISSUED")
     owner_id: Optional[str] = field(init=False, default=None)
     transferred_once: bool = field(init=False, default=False)
+    parent_certificate_id: Optional[str] = field(init=False, default=None)
+    retained_after_partial_trade: bool = field(init=False, default=False)
+    revoked_on: Optional[str] = field(init=False, default=None)
     applied_tonnes: Decimal = field(
         init=False, default=Decimal("0.000")
     )

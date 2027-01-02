@@ -1,4 +1,4 @@
-"""Render the editable, plain-Markdown team design draft as a PDF."""
+"""Render the editable team design as a PDF."""
 
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -12,15 +12,15 @@ from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "docs" / "design_draft.md"
-OUTPUT = ROOT / "output" / "pdf" / "AI-097-PS-181_Design_Draft.pdf"
+SOURCE = ROOT / "docs" / "design.md"
+OUTPUT = ROOT / "output" / "pdf" / "AI-097-PS-181_Design.pdf"
 
 
 def footer(canvas, document):
     canvas.saveState()
     canvas.setFont("Helvetica", 8)
     canvas.setFillColor(colors.HexColor("#526475"))
-    canvas.drawString(20 * mm, 13 * mm, "AI-097 / PS-181  |  DRAFT - subject to team review")
+    canvas.drawString(20 * mm, 13 * mm, "AI-097 / PS-181  |  TEAM DESIGN - provisional rules")
     canvas.drawRightString(A4[0] - 20 * mm, 13 * mm, str(document.page))
     canvas.restoreState()
 
@@ -57,7 +57,7 @@ def main():
     story.append(Spacer(1, 4 * mm))
     document = SimpleDocTemplate(str(OUTPUT), pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm,
                                  topMargin=18 * mm, bottomMargin=21 * mm,
-                                 title="AI-097 PS-181 Design Draft")
+                                 title="AI-097 PS-181 Team Design")
     document.build(story, onFirstPage=footer, onLaterPages=footer)
     print(OUTPUT)
 

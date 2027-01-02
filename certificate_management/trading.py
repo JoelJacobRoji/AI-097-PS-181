@@ -2,8 +2,9 @@
 
 from decimal import Decimal, DecimalException, Inexact, localcontext
 
-from .certificate import Certificate
+from .certificate import Certificate, as_tonnes
 from .lifecycle import record_transfer
+from src.rule_error import RuleError
 
 
 class TradeCalculationError(ValueError):
@@ -64,3 +65,21 @@ def transfer_certificate(cert: Certificate, buyer_id, on_date, trade_value):
     })
 
     return fees
+
+
+def transfer_partial_certificate(cert, buyer_id, on_date, trade_value, tonnes, remainder_id):
+    """Transfer one whole-tonne lot and return a processor-held remainder."""
+    amount = as_tonnes(tonnes)
+    if amount < 1 or amount != amount.to_integral_value() or amount >= cert.valid_tonnes:
+        raise RuleError("BR-12", "Partial trade must be a whole-tonne lot smaller than the valid balance")
+    if not isinstance(remainder_id, str) or not remainder_id.strip() or remainder_id == cert.certificate_id:
+        raise ValueError("A distinct remainder certificate ID is required")
+    fees = calculate_trade_fees(trade_value)
+    remainder = record_transfer(cert, buyer_id, on_date, amount, remainder_id)
+    cert.rule_evaluations.append({
+        "rule_id": "BR-12", "event": "PARTIAL_CERTIFICATE_TRANSFER", "outcome": "COMPLETED",
+        "on_date": on_date.isoformat(), "buyer_id": cert.owner_id,
+        "trade_value": str(Decimal(trade_value)), "platform_fee": str(fees["platform_fee"]),
+        "gst": str(fees["gst"]), "tonnes": str(amount), "remainder_certificate_id": remainder_id,
+    })
+    return fees, remainder
